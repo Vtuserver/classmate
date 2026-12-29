@@ -1,10 +1,11 @@
+import { PostCard } from "@/app/post";
 import { Report } from "@/app/report";
 import { currentUser, mongo } from "@/lib/server";
 import { Submit, Composer, Like } from "./ui";
 import { register, login, logout, createPost, toggleLike, comment } from "./actions";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const u = await currentUser(), { error } = await searchParams;
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; feed?: string }> }) {
+  const u = await currentUser(), { error, feed } = await searchParams;
   if (!u) return <>
     <div className="card hero"><h1>Learn. Connect. Grow.</h1>Your academic community, always.</div>
     {error && <p className="error" role="alert">{error}</p>}
@@ -17,24 +18,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} maxLength={72} required /><p><small>By creating an account you accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</small></p><Submit>Create account</Submit></form>
   </>;
   const { db } = await mongo();
-  const posts = await db.collection("posts").find({ communityId: null }).sort({ createdAt: -1 }).limit(30).toArray();
+  const followed = feed === "following" ? (await db.collection("follows").find({ followerId: u._id }).toArray()).map((x) => x.followingId) : [];
+  const filter = feed === "saved" ? { savedBy: u._id } : feed === "following" ? { communityId: null, authorId: { $in: followed } } : { communityId: null };
+  const posts = await db.collection("posts").find(filter).sort({ createdAt: -1 }).limit(30).toArray();
   const top = await db.collection("communities").aggregate([{ $addFields: { size: { $size: "$members" } } }, { $sort: { size: -1 } }, { $limit: 5 }]).toArray();
   return <div className="columns"><div>
     <div className="card hero"><h1>Welcome to Classmate, {u.name}!</h1>Your academic community, always.<br />
       <a className="cta" href="/communities">Join a study community</a>{u.role === "admin" && <a className="cta" href="/admin/revenue">Revenue dashboard</a>}{u.role === "admin" && <a className="cta" href="/admin/reports">Reports</a>}</div>
     <form action={createPost} className="card"><Composer /></form>
-    {!posts.length && <p className="card">No posts yet. Publish the first one.</p>}
-    {posts.map((p) => <article key={String(p._id)} className="card">
-      <div className="row start"><span className="avatar" aria-hidden>{p.author[0].toUpperCase()}</span>
-        <div><b><a href={`/profile/${p.authorId}`}>{p.author}</a></b><br /><small>{p.createdAt.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</small></div></div>
-      <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
-      <Like id={String(p._id)} count={p.likes.length} liked={p.likes.some((x: unknown) => String(x) === String(u._id))} action={toggleLike} />
-      <Report id={String(p._id)} />
-      <details><summary>Comments ({p.comments.length})</summary>
-        {p.comments.map((c: { author: string; body: string }, i: number) => <p key={i}><b>{c.author}:</b> {c.body}</p>)}
-        <form action={comment}><input type="hidden" name="id" value={String(p._id)} /><input name="body" aria-label="Comment" placeholder="Write a comment" required maxLength={500} /><Submit>Comment</Submit></form>
-      </details>
-    </article>)}
+    <div className="row start" style={{ marginBottom: 12 }}>{[["", "All"], ["following", "Following"], ["saved", "Saved"]].map(([key, label]) =>
+      <a key={label} className="cta" style={(feed ?? "") === key ? undefined : { background: "#eee9fc" }} aria-current={(feed ?? "") === key ? "page" : undefined} href={key ? `/?feed=${key}` : "/"}>{label}</a>)}</div>
+    {!posts.length && <p className="card">Nothing here yet.</p>}
+    {posts.map((p) => <PostCard key={String(p._id)} post={p} userId={String(u._id)} canWrite={!p.communityId} />)}
     <form action={logout}><Submit>Log out</Submit></form>
   </div>
   <aside className="card"><h2>Popular communities</h2>

@@ -1,3 +1,4 @@
+import { PostCard } from "@/app/post";
 import { Report } from "@/app/report";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
@@ -22,16 +23,7 @@ export default async function Community({ params }: { params: Promise<{ id: stri
       : has(c.banned) ? <p className="card">You were removed from this community.</p>
       : <form action={joinCommunity} className="card"><p>Join to post and comment.</p><input type="hidden" name="id" value={id} /><Submit>Join</Submit></form>}
     {!posts.length && <p className="card">No discussions yet. Ask the first question.</p>}
-    {posts.map((p) => <article key={String(p._id)} className="card">
-      <b><a href={`/profile/${p.authorId}`}>{p.author}</a></b><p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
-      <Like id={String(p._id)} count={p.likes.length} liked={has(p.likes)} action={toggleLike} />
-      <Report id={String(p._id)} />
-      <details><summary>Comments ({p.comments.length})</summary>
-        {p.comments.map((m: { author: string; body: string }, i: number) => <p key={i}><b>{m.author}:</b> {m.body}</p>)}
-        {member && <form action={comment}><input type="hidden" name="id" value={String(p._id)} /><input name="body" aria-label="Comment" placeholder="Write a comment" required maxLength={500} /><Submit>Comment</Submit></form>}
-      </details>
-      {moderator && <details><summary>Delete post</summary><form action={deletePost}><input type="hidden" name="id" value={String(p._id)} /><Submit>Confirm delete</Submit></form></details>}
-    </article>)}
+    {posts.map((p) => <PostCard key={String(p._id)} post={p} userId={me} canWrite={member} moderator={moderator} />)}
     <details className="card"><summary>Members</summary>
       {members.map((m) => <div key={String(m._id)} className="row"><p><a href={`/profile/${m._id}`}>{m.name}</a></p>
         {moderator && String(m._id) !== String(c.ownerId) && <form action={removeMember}><input type="hidden" name="communityId" value={id} /><input type="hidden" name="userId" value={String(m._id)} /><Submit>Remove</Submit></form>}</div>)}
