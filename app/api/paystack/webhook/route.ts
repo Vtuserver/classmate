@@ -1,3 +1,4 @@
+import { settleTicket } from "@/lib/tickets";
 import { createHmac, timingSafeEqual } from "crypto";
 import { settle } from "@/lib/server";
 
@@ -9,6 +10,6 @@ export async function POST(req: Request) {
   const given = Buffer.from(req.headers.get("x-paystack-signature") ?? "");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return new Response("Bad signature", { status: 401 });
   const event = JSON.parse(raw);
-  if (event.event === "charge.success") await settle(event.data.reference); // an error returns 500, so Paystack retries
+  if (event.event === "charge.success") await (String(event.data.reference).startsWith("ev_") ? settleTicket : settle)(event.data.reference); // an error returns 500, so Paystack retries
   return new Response("OK");
 }

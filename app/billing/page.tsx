@@ -16,7 +16,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
     <h1>Classmate Plus</h1>
     {error && <p className="error" role="alert">{error}</p>}
     <p className="card">{u.plusUntil > new Date() ? `Plus is active until ${u.plusUntil.toDateString()}` : "You are on the Free plan: posting, comments and communities."}</p>
-    <p>Premium features are coming soon. Payments do not renew automatically.</p>
+    <p>Plus raises your Classmate AI limit from 5 to 30 requests a day, when AI is switched on. Payments do not renew automatically.</p>
     {plans.map((p) => <form key={String(p._id)} action={upgrade} className="card">
       <h2>{p.name}: ₦{p.price.toLocaleString("en-NG")}</h2><input type="hidden" name="plan" value={String(p._id)} /><Submit>Pay with Paystack</Submit></form>)}
     <h2>Payment history</h2>

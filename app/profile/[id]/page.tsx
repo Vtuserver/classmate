@@ -1,3 +1,4 @@
+import { uploadPhoto } from "@/app/photo/actions";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { requireUser, mongo } from "@/lib/server";
@@ -9,7 +10,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const { db } = await mongo(), _id = new ObjectId(id);
   // Only public fields: never send email or password to the page
-  const p = await db.collection("users").findOne({ _id }, { projection: { name: 1, bio: 1, university: 1, discipline: 1, level: 1, verified: 1 } });
+  const p = await db.collection("users").findOne({ _id }, { projection: { name: 1, bio: 1, university: 1, discipline: 1, level: 1, verified: 1, photo: 1 } });
   if (!p) notFound();
   const follows = db.collection("follows");
   const [followers, following, mine, posts] = await Promise.all([
@@ -18,13 +19,14 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     db.collection("posts").find({ authorId: _id }).sort({ createdAt: -1 }).limit(10).toArray(),
   ]);
   return <>
-    <div className="card hero"><h1>{p.name}{p.verified && " ✓"}</h1>{[p.discipline, p.level, p.university].filter(Boolean).join(" · ")}<br /><a href={`/profile/${id}/people`} style={{ color: "#FFC928" }}>{followers} followers · {following} following</a></div>
+    <div className="card hero">{p.photo && <img src={p.photo} alt="" width={96} height={96} style={{ borderRadius: "50%", objectFit: "cover" }} />}<h1>{p.name}{p.verified && " ✓"}</h1>{[p.discipline, p.level, p.university].filter(Boolean).join(" · ")}<br /><a href={`/profile/${id}/people`} style={{ color: "#FFC928" }}>{followers} followers · {following} following</a></div>
     {p.bio && <p className="card">{p.bio}</p>}
     {String(me._id) === id ? <details className="card"><summary>Edit profile</summary><form action={saveProfile}>
       {([["university", "University or institution", 120], ["discipline", "Academic discipline", 100], ["level", "Academic level", 50]] as const).map(([k, label, max]) =>
         <input key={k} name={k} aria-label={label} placeholder={label} maxLength={max} defaultValue={p[k]} />)}
       <textarea name="bio" aria-label="Biography" placeholder="About you" maxLength={300} defaultValue={p.bio} /><Submit>Save</Submit></form></details>
       : <form action={toggleFollow} className="card"><a className="cta" href={`/messages/${id}`}>Message</a>{" "}<input type="hidden" name="id" value={id} /><Submit>{mine ? "Unfollow" : "Follow"}</Submit></form>}
+    {String(me._id) === id && <form action={uploadPhoto} className="card"><label>Profile photo (under 2 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /></label><Submit>Upload photo</Submit></form>}
     <h2>Recent posts</h2>
     {!posts.length && <p className="card">No posts yet.</p>}
     {posts.map((x) => <p key={String(x._id)} className="card" style={{ whiteSpace: "pre-wrap" }}>{x.body}</p>)}
