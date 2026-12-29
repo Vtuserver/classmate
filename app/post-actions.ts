@@ -1,4 +1,5 @@
 "use server";
+import { notify } from "@/lib/notify";
 import { ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { mongo, requireUser } from "@/lib/server";
@@ -33,7 +34,10 @@ export async function reply(f: FormData) {
   const { u, post, canWrite, posts } = await load(f);
   const to = Number(f.get("to")), body = String(f.get("body") ?? "").trim().slice(0, 500);
   // Comments are only ever appended, so a comment's position identifies it
-  if (post && canWrite && body && Number.isInteger(to) && post.comments[to])
+  if (post && canWrite && body && Number.isInteger(to) && post.comments[to]) {
     await posts.updateOne({ _id: post._id }, { $push: { replies: { to, author: u.name, body } } as never });
+    const target = post.comments[to].authorId;
+    await notify(target ?? post.authorId, u as never, target ? "replied to your comment" : "replied on your post", `/post/${post._id}`);
+  }
   done();
 }

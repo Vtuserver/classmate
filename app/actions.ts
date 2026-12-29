@@ -1,4 +1,5 @@
 "use server";
+import { notify } from "@/lib/notify";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { ObjectId } from "mongodb";
@@ -51,6 +52,8 @@ export async function toggleLike(f: FormData) {
   const u = await requireUser();
   await (await mongo()).db.collection("posts").updateOne({ _id: new ObjectId(text(f, "id", 24)) },
     [{ $set: { likes: { $cond: [{ $in: [u._id, "$likes"] }, { $setDifference: ["$likes", [u._id]] }, { $concatArrays: ["$likes", [u._id]] }] } } }]);
+  const liked = await (await mongo()).db.collection("posts").findOne({ _id: new ObjectId(text(f, "id", 24)), likes: u._id });
+  if (liked) await notify(liked.authorId, u as never, "liked your post", `/post/${liked._id}`, `like:${liked._id}:${u._id}`);
   revalidatePath("/");
 }
 export async function comment(f: FormData) {
@@ -58,7 +61,8 @@ export async function comment(f: FormData) {
   const post = await (await mongo()).db.collection("posts").findOne({ _id: new ObjectId(text(f, "id", 24)) });
   if (!post || (post.communityId && !(await isMember(String(post.communityId), u._id)))) return;
   if (body) await (await mongo()).db.collection<{ comments: object[] }>("posts").updateOne(
-    { _id: new ObjectId(text(f, "id", 24)) }, { $push: { comments: { author: u.name, body } } });
+    { _id: new ObjectId(text(f, "id", 24)) }, { $push: { comments: { author: u.name, authorId: u._id, body } } });
+  if (body) await notify(post.authorId, u as never, "commented on your post", `/post/${post._id}`);
   revalidatePath("/", "layout");
 }
 export async function createCommunity(f: FormData) {
