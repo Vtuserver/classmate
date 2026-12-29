@@ -24,7 +24,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
       {([["university", "University or institution", 120], ["discipline", "Academic discipline", 100], ["level", "Academic level", 50]] as const).map(([k, label, max]) =>
         <input key={k} name={k} aria-label={label} placeholder={label} maxLength={max} defaultValue={p[k]} />)}
       <textarea name="bio" aria-label="Biography" placeholder="About you" maxLength={300} defaultValue={p.bio} /><Submit>Save</Submit></form></details>
-      : <form action={toggleFollow} className="card"><input type="hidden" name="id" value={id} /><Submit>{mine ? "Unfollow" : "Follow"}</Submit></form>}
+      : <form action={toggleFollow} className="card"><a className="cta" href={`/messages/${id}`}>Message</a>{" "}<input type="hidden" name="id" value={id} /><Submit>{mine ? "Unfollow" : "Follow"}</Submit></form>}
     <h2>Recent posts</h2>
     {!posts.length && <p className="card">No posts yet.</p>}
     {posts.map((x) => <p key={String(x._id)} className="card" style={{ whiteSpace: "pre-wrap" }}>{x.body}</p>)}

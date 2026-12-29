@@ -22,9 +22,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const filter = feed === "saved" ? { savedBy: u._id } : feed === "following" ? { communityId: null, authorId: { $in: followed } } : { communityId: null };
   const posts = await db.collection("posts").find(filter).sort({ createdAt: -1 }).limit(30).toArray();
   const top = await db.collection("communities").aggregate([{ $addFields: { size: { $size: "$members" } } }, { $sort: { size: -1 } }, { $limit: 5 }]).toArray();
+  const news = await db.collection("platform_announcements").findOne({}, { sort: { createdAt: -1 } });
+  const mine = (await db.collection("follows").find({ followerId: u._id }).toArray()).map((x) => x.followingId);
+  const mates = u.university ? await db.collection("users").find({ university: u.university, _id: { $nin: [u._id, ...mine] }, suspended: { $ne: true } }, { projection: { name: 1 } }).limit(5).toArray() : [];
   return <div className="columns"><div>
     <div className="card hero"><h1>Welcome to Classmate, {u.name}!</h1>Your academic community, always.<br />
-      <a className="cta" href="/communities">Join a study community</a><a className="cta" href="/events">Events</a><a className="cta" href="/study-plan">Study plan</a>{u.role === "admin" && <a className="cta" href="/admin/revenue">Revenue dashboard</a>}{u.role === "admin" && <a className="cta" href="/admin/reports">Reports</a>}{u.role === "admin" && <a className="cta" href="/admin/users">Users</a>}</div>
+      <a className="cta" href="/communities">Join a study community</a><a className="cta" href="/events">Events</a><a className="cta" href="/study-plan">Study plan</a><a className="cta" href="/messages">Messages</a><a className="cta" href="/resources">Resources</a><a className="cta" href="/settings">Settings</a>{u.role === "admin" && <a className="cta" href="/admin/announcements">Announce</a>}{u.role === "admin" && <a className="cta" href="/admin/revenue">Revenue dashboard</a>}{u.role === "admin" && <a className="cta" href="/admin/reports">Reports</a>}{u.role === "admin" && <a className="cta" href="/admin/users">Users</a>}</div>
+    {news && <p className="card"><b>Announcement:</b> {news.body}</p>}
     <form action={createPost} className="card"><Composer /></form>
     <div className="row start" style={{ marginBottom: 12 }}>{[["", "All"], ["following", "Following"], ["saved", "Saved"]].map(([key, label]) =>
       <a key={label} className="cta" style={(feed ?? "") === key ? undefined : { background: "#eee9fc" }} aria-current={(feed ?? "") === key ? "page" : undefined} href={key ? `/?feed=${key}` : "/"}>{label}</a>)}</div>
@@ -32,7 +36,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     {posts.map((p) => <PostCard key={String(p._id)} post={p} userId={String(u._id)} canWrite={!p.communityId} />)}
     <form action={logout}><Submit>Log out</Submit></form>
   </div>
-  <aside className="card"><h2>Popular communities</h2>
+  <aside className="card">{!!mates.length && <><h2>Suggested classmates</h2>{mates.map((m) => <p key={String(m._id)}><a href={`/profile/${m._id}`}>{m.name}</a></p>)}</>}<h2>Popular communities</h2>
     {top.map((c) => <p key={String(c._id)}><b>{c.name}</b><br /><small>{c.size} members</small></p>)}
     <a href="/communities">{top.length ? "See all communities" : "Create the first community"}</a></aside>
   </div>;
