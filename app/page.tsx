@@ -10,7 +10,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     {error && <p className="error" role="alert">{error}</p>}
     <form action={login} className="card"><h2>Log in</h2>
       <input name="email" type="email" placeholder="Email" required />
-      <input name="password" type="password" placeholder="Password" required /><Submit>Log in</Submit></form>
+      <input name="password" type="password" placeholder="Password" required /><Submit>Log in</Submit> <a href="/forgot-password">Forgot password?</a></form>
     <form action={register} className="card"><h2>Create account</h2>
       <input name="name" placeholder="Full name" required /><input name="university" placeholder="University or institution" />
       <input name="email" type="email" placeholder="Email" required />

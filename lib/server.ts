@@ -27,16 +27,19 @@ function key() {
   return new TextEncoder().encode(s);
 }
 export async function signIn(id: string) {
-  const token = await new SignJWT({ id }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("7d").sign(key());
+  const token = await new SignJWT({ id }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(key());
   (await cookies()).set("session", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 604800, path: "/" });
 }
 export async function currentUser() {
   const token = (await cookies()).get("session")?.value;
   if (!token) return null;
-  let id: string;
-  try { id = (await jwtVerify(token, key())).payload.id as string; } catch { return null; }
+  let id: string, issued: number;
+  try { const { payload } = await jwtVerify(token, key()); id = payload.id as string; issued = payload.iat ?? 0; } catch { return null; }
   const { db } = await mongo();
-  return db.collection("users").findOne({ _id: new ObjectId(id) }, { projection: { password: 0 } });
+  const user = await db.collection("users").findOne({ _id: new ObjectId(id) }, { projection: { password: 0 } });
+  // A password reset signs out older sessions
+  if (user?.passwordChangedAt && issued < Math.floor(user.passwordChangedAt.getTime() / 1000)) return null;
+  return user;
 }
 export async function requireUser() {
   return (await currentUser()) ?? redirect("/");
