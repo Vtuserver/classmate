@@ -1,3 +1,4 @@
+import { Report } from "@/app/report";
 import { currentUser, mongo } from "@/lib/server";
 import { Submit, Composer, Like } from "./ui";
 import { register, login, logout, createPost, toggleLike, comment } from "./actions";
@@ -20,7 +21,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const top = await db.collection("communities").aggregate([{ $addFields: { size: { $size: "$members" } } }, { $sort: { size: -1 } }, { $limit: 5 }]).toArray();
   return <div className="columns"><div>
     <div className="card hero"><h1>Welcome to Classmate, {u.name}!</h1>Your academic community, always.<br />
-      <a className="cta" href="/communities">Join a study community</a>{u.role === "admin" && <a className="cta" href="/admin/revenue">Revenue dashboard</a>}</div>
+      <a className="cta" href="/communities">Join a study community</a>{u.role === "admin" && <a className="cta" href="/admin/revenue">Revenue dashboard</a>}{u.role === "admin" && <a className="cta" href="/admin/reports">Reports</a>}</div>
     <form action={createPost} className="card"><Composer /></form>
     {!posts.length && <p className="card">No posts yet. Publish the first one.</p>}
     {posts.map((p) => <article key={String(p._id)} className="card">
@@ -28,6 +29,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         <div><b>{p.author}</b><br /><small>{p.createdAt.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</small></div></div>
       <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
       <Like id={String(p._id)} count={p.likes.length} liked={p.likes.some((x: unknown) => String(x) === String(u._id))} action={toggleLike} />
+      <Report id={String(p._id)} />
       <details><summary>Comments ({p.comments.length})</summary>
         {p.comments.map((c: { author: string; body: string }, i: number) => <p key={i}><b>{c.author}:</b> {c.body}</p>)}
         <form action={comment}><input type="hidden" name="id" value={String(p._id)} /><input name="body" aria-label="Comment" placeholder="Write a comment" required maxLength={500} /><Submit>Comment</Submit></form>

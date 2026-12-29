@@ -6,12 +6,14 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { mongo, signIn, requireUser, paystack } from "@/lib/server";
+import { allow, clearLimit, clientIp } from "@/lib/limit";
 
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
 
 export async function register(f: FormData) {
   const name = text(f, "name", 80), email = text(f, "email", 200).toLowerCase(), pw = String(f.get("password"));
   if (!name || !email.includes("@") || pw.length < 8 || pw.length > 72) redirect("/?error=Check your details (password: 8 to 72 characters)");
+  if (!(await allow(`register:${await clientIp()}`, 20, 60))) redirect("/?error=Too many sign-ups from this network. Try again in an hour.");
   const { db } = await mongo();
   let id: string;
   try {
@@ -24,9 +26,14 @@ export async function register(f: FormData) {
   redirect("/");
 }
 export async function login(f: FormData) {
+  const email = text(f, "email", 200).toLowerCase(), ip = await clientIp(), pair = `login:${email}:${ip}`;
+  // Per network, per account and network, and per account across all networks
+  if (!(await allow(`login-ip:${ip}`, 100, 15)) || !(await allow(pair, 5, 15)) || !(await allow(`login-email:${email}`, 50, 15)))
+    redirect("/?error=Too many attempts. Wait 15 minutes and try again.");
   const { db } = await mongo();
-  const u = await db.collection("users").findOne({ email: text(f, "email", 200).toLowerCase() });
+  const u = await db.collection("users").findOne({ email });
   if (!u || !(await bcrypt.compare(String(f.get("password")), u.password))) redirect("/?error=Wrong email or password");
+  await clearLimit(pair);
   await signIn(u._id.toString());
   redirect("/");
 }

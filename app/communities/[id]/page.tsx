@@ -1,3 +1,4 @@
+import { Report } from "@/app/report";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { requireUser, mongo } from "@/lib/server";
@@ -24,6 +25,7 @@ export default async function Community({ params }: { params: Promise<{ id: stri
     {posts.map((p) => <article key={String(p._id)} className="card">
       <b>{p.author}</b><p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
       <Like id={String(p._id)} count={p.likes.length} liked={has(p.likes)} action={toggleLike} />
+      <Report id={String(p._id)} />
       <details><summary>Comments ({p.comments.length})</summary>
         {p.comments.map((m: { author: string; body: string }, i: number) => <p key={i}><b>{m.author}:</b> {m.body}</p>)}
         {member && <form action={comment}><input type="hidden" name="id" value={String(p._id)} /><input name="body" aria-label="Comment" placeholder="Write a comment" required maxLength={500} /><Submit>Comment</Submit></form>}
