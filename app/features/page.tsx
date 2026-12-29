@@ -1,0 +1,1 @@
+export default function Page() { return <div className="card"><h1>Features</h1><p>Posts and communities, private messages, resource links, free events, a study planner, search and notifications.</p></div>; }

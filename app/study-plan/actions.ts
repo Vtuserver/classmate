@@ -14,6 +14,6 @@ export async function changeTask(f: FormData) {
   if (!ObjectId.isValid(id)) return;
   const col = (await mongo()).db.collection("study_tasks"), mine = { _id: new ObjectId(id), userId: u._id };
   if (act === "delete") await col.deleteOne(mine);
-  else await col.updateOne(mine, { $set: { done: act === "done" } });
+  else await col.updateOne(mine, { $set: { done: act === "done", completedAt: act === "done" ? new Date() : null } });
   revalidatePath("/study-plan");
 }

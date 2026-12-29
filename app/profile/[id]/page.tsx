@@ -18,7 +18,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     db.collection("posts").find({ authorId: _id }).sort({ createdAt: -1 }).limit(10).toArray(),
   ]);
   return <>
-    <div className="card hero"><h1>{p.name}{p.verified && " ✓"}</h1>{[p.discipline, p.level, p.university].filter(Boolean).join(" · ")}<br />{followers} followers · {following} following</div>
+    <div className="card hero"><h1>{p.name}{p.verified && " ✓"}</h1>{[p.discipline, p.level, p.university].filter(Boolean).join(" · ")}<br /><a href={`/profile/${id}/people`} style={{ color: "#FFC928" }}>{followers} followers · {following} following</a></div>
     {p.bio && <p className="card">{p.bio}</p>}
     {String(me._id) === id ? <details className="card"><summary>Edit profile</summary><form action={saveProfile}>
       {([["university", "University or institution", 120], ["discipline", "Academic discipline", 100], ["level", "Academic level", 50]] as const).map(([k, label, max]) =>

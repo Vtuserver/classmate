@@ -1,3 +1,4 @@
+import { saveResource, flag } from "@/app/extra-actions";
 import { requireUser, mongo } from "@/lib/server";
 import { addResource, deleteResource } from "@/app/more-actions";
 import { Submit } from "@/app/ui";
@@ -17,5 +18,7 @@ export default async function Resources({ searchParams }: { searchParams: Promis
     {!list.length && <p className="card">No resources found.</p>}
     {list.map((r) => <div key={String(r._id)} className="card"><b><a href={r.link} target="_blank" rel="noopener noreferrer nofollow">{r.title}</a></b><br />
       <small>{[r.category, r.subject, r.author].filter(Boolean).join(" · ")}</small>
+      {(() => { const saved = (r.savedBy ?? []).some((x: unknown) => String(x) === String(u._id)); return <form action={saveResource}><input type="hidden" name="id" value={String(r._id)} /><input type="hidden" name="saved" value={saved ? "1" : ""} /><Submit>{saved ? "Unsave" : "Save"}</Submit></form>; })()}
+      <form action={flag}><input type="hidden" name="kind" value="resources" /><input type="hidden" name="id" value={String(r._id)} /><Submit>Report</Submit></form>
       {(u.role === "admin" || String(r.authorId) === String(u._id)) && <details><summary>Delete</summary><form action={deleteResource}><input type="hidden" name="id" value={String(r._id)} /><Submit>Confirm delete</Submit></form></details>}</div>)}</>;
 }

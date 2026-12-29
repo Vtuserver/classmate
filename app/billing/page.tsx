@@ -20,6 +20,6 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
     {plans.map((p) => <form key={String(p._id)} action={upgrade} className="card">
       <h2>{p.name}: ₦{p.price.toLocaleString("en-NG")}</h2><input type="hidden" name="plan" value={String(p._id)} /><Submit>Pay with Paystack</Submit></form>)}
     <h2>Payment history</h2>
-    {history.map((h) => <p key={h.reference} className="card">₦{h.amount} ({h.status}), {h.createdAt.toDateString()}<br /><small>{h.reference}</small></p>)}
+    {history.map((h) => <p key={h.reference} className="card">₦{h.amount} ({h.status}), {h.createdAt.toDateString()}<br /><small>{h.reference}</small>{h.status === "success" && <> · <a href={`/billing/${h.reference}`}>Receipt</a></>}</p>)}
   </>;
 }
