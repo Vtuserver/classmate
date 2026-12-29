@@ -27,6 +27,6 @@ export default async function Event({ params, searchParams }: { params: Promise<
       {e.end < new Date() ? <p>This event has ended.</p> : going ? (e.price ? <p>You have a ticket. Reference: {paid?.reference}</p> : button("cancel", "Cancel registration")) : e.attendees.length >= e.capacity ? <p>This event is full.</p> : e.price ? <form action={buyTicket}><input type="hidden" name="id" value={id} /><button>Buy ticket: ₦{e.price.toLocaleString("en-NG")}</button><p><small>For refunds, contact the administrator.</small></p></form> : button("register", "Register")}
       {problem && <p className="error">{problem}</p>}{paid?.status === "refund_due" && <p className="error">You paid but got no seat. Contact the administrator for a refund. Reference: {paid.reference}</p>}</div>
     {owner && <div className="card"><details><summary>Registered participants ({people.length})</summary>{people.map((p) => <p key={String(p._id)}><a href={`/profile/${p._id}`}>{p.name}</a></p>)}</details>
-      <details><summary>Delete event</summary>{button("delete", "Confirm delete")}</details></div>}
+      <p><a href={`/events/${id}/edit`}>Edit event</a></p><details><summary>Delete event</summary>{button("delete", "Confirm delete")}</details></div>}
   </>;
 }

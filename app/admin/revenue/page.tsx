@@ -22,8 +22,10 @@ export default async function Revenue({ searchParams }: { searchParams: Promise<
     db.collection("subscription_plans").find().sort({ price: 1 }).toArray(),
     db.collection<{ _id: string; percent: number }>("platform_commissions").findOne({ _id: "events" }),
   ]);
-  const stats = [["Total revenue", naira(all.total)], ["This month", naira(month.total)], ["Subscriptions", naira(all.total)],
-    ["Sponsored posts", "Not built yet"], ["Sponsored opportunities", "Not built yet"], ["Event commission", "Not built yet"],
+  const fee = async (match: object) => (await db.collection("event_payments").aggregate([{ $match: { status: "success", ...match } }, { $group: { _id: null, total: { $sum: "$commission" } } }]).toArray())[0]?.total ?? 0;
+  const [fees, monthFees] = await Promise.all([fee({}), fee({ paidAt: { $gte: monthStart } })]);
+  const stats = [["Total revenue", naira(all.total + fees)], ["This month", naira(month.total + monthFees)], ["Subscriptions", naira(all.total)],
+    ["Sponsored posts", "Not built yet"], ["Sponsored opportunities", "Not built yet"], ["Event commission", naira(fees)],
     ["Successful payments", all.count], ["Failed payments", failed], ["Pending or unfinished", pending]];
   return <>
     <h1>Revenue</h1>
@@ -36,7 +38,7 @@ export default async function Revenue({ searchParams }: { searchParams: Promise<
       <input type="hidden" name="id" value={String(p._id)} /><Submit>Save price</Submit></form>)}
     <form action={setCommission} className="card">
       <label>Event commission (%)<input name="percent" type="number" min={0} max={100} step="0.1" defaultValue={commission?.percent ?? 10} required /></label>
-      <small>Saved for paid events, which are not built yet.</small><br /><Submit>Save commission</Submit></form>
+      <small>Applies to tickets bought from now on.</small><br /><Submit>Save commission</Submit></form>
     <h2>Recent payments</h2>
     {recent.map((r) => <p key={r.reference} className="card">{naira(r.amount)} ({r.status}), {r.user[0]?.email}, {r.createdAt.toDateString()}<br /><small>{r.reference}</small></p>)}
   </>;

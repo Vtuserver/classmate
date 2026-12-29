@@ -15,7 +15,7 @@ export default async function Community({ params }: { params: Promise<{ id: stri
   if (!c) notFound();
   const me = String(u._id), has = (list: unknown[] = []) => list.some((x) => String(x) === me);
   const member = has(c.members), moderator = u.role === "admin" || String(c.ownerId) === me;
-  const posts = await db.collection("posts").find({ communityId: c._id }).sort({ createdAt: -1 }).limit(30).toArray();
+  const posts = await db.collection("posts").find({ communityId: c._id }).sort({ pinned: -1, createdAt: -1 }).limit(30).toArray();
   const members = await db.collection("users").find({ _id: { $in: c.members } }, { projection: { name: 1 } }).limit(100).toArray();
   return <>
     <div className="card hero"><h1>{c.name}</h1>{c.description}<br /><small style={{ color: "#fff" }}>{c.members.length} members</small></div>

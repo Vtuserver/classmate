@@ -3,11 +3,11 @@ import { requireUser, mongo } from "@/lib/server";
 import { addResource, deleteResource } from "@/app/more-actions";
 import { Submit } from "@/app/ui";
 
-export default async function Resources({ searchParams }: { searchParams: Promise<{ q?: string; error?: string }> }) {
+export default async function Resources({ searchParams }: { searchParams: Promise<{ q?: string; error?: string; saved?: string }> }) {
   const u = await requireUser(), sp = await searchParams;
   const q = String(sp.q ?? "").slice(0, 50), match = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
-  const list = await (await mongo()).db.collection("resources").find({ $or: [{ title: match }, { subject: match }, { category: match }] }).sort({ createdAt: -1 }).limit(50).toArray();
-  return <><h1>Resources</h1>
+  const list = await (await mongo()).db.collection("resources").find({ ...(sp.saved ? { savedBy: u._id } : {}), $or: [{ title: match }, { subject: match }, { category: match }] }).sort({ createdAt: -1 }).limit(50).toArray();
+  return <><h1>Resources</h1><p><a href="/resources">All</a> · <a href="/resources?saved=1">Saved</a></p>
     {sp.error && <p className="error" role="alert">{sp.error}</p>}
     <form className="card"><input name="q" aria-label="Search resources" placeholder="Title, subject or category" defaultValue={q} /><button>Search</button></form>
     <details className="card"><summary>Share a resource</summary><form action={addResource}>

@@ -1,6 +1,7 @@
 import type { Document, WithId } from "mongodb";
 import { Submit, Like } from "./ui";
 import { Report } from "./report";
+import { togglePin } from "./pin-actions";
 import { comment, toggleLike, deletePost } from "./actions";
 import { editPost, deleteOwn, toggleSave, reply } from "./post-actions";
 
@@ -12,7 +13,7 @@ export function PostCard({ post: p, userId, canWrite, moderator }: { post: WithI
   const hidden = <input type="hidden" name="id" value={id} />;
   return <article className="card">
     <b><a href={`/profile/${p.authorId}`}>{p.author}</a></b><br />
-    <small>{p.createdAt.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}{p.editedAt && " · edited"}</small>
+    <small>{p.createdAt.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}{p.editedAt && " · edited"}{p.pinned && " · 📌 Pinned"}</small>
     <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
     <div className="row start">
       <Like id={id} count={p.likes.length} liked={has(p.likes)} action={toggleLike} />
@@ -30,6 +31,7 @@ export function PostCard({ post: p, userId, canWrite, moderator }: { post: WithI
     </details>
     {own && canWrite && <details><summary>Edit</summary><form action={editPost}>{hidden}<textarea name="body" aria-label="Edit post" defaultValue={p.body} required maxLength={2000} rows={3} /><Submit>Save changes</Submit></form></details>}
     {(own || moderator) && <details><summary>Delete</summary><form action={own ? deleteOwn : deletePost}>{hidden}<Submit>Confirm delete</Submit></form></details>}
+    {moderator && p.communityId && <form action={togglePin}>{hidden}<Submit className="like">{p.pinned ? "Unpin" : "Pin"}</Submit></form>}
     {!own && <Report id={id} />}
   </article>;
 }

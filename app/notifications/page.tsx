@@ -10,6 +10,6 @@ export default async function Notifications() {
     {list.some((n) => !n.read) && <form action={markAllRead} style={{ marginBottom: 12 }}><Submit>Mark all as read</Submit></form>}
     {!list.length && <p className="card">No notifications yet.</p>}
     {list.map((n) => <p key={String(n._id)} className="card" style={n.read ? undefined : { borderLeft: "6px solid #FFC928" }}>
-      <a href={n.link}>{n.text}</a><br /><small>{n.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}{!n.read && " · new"}</small></p>)}
+      <a href={`/notifications/${n._id}`}>{n.text}</a><br /><small>{n.createdAt.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" })}{!n.read && " · new"}</small></p>)}
   </>;
 }
