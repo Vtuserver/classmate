@@ -3,12 +3,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { useOptimistic, useState } from "react";
-import { Home, Users, Sparkles, Heart } from "lucide-react";
+import { Home, Users, Sparkles, Heart, User } from "lucide-react";
 
 export function Nav() {
   const path = usePathname();
   return <nav aria-label="Main"><b>Classmate</b>
-    {([["/", "Home", Home], ["/communities", "Communities", Users], ["/billing", "Plus", Sparkles]] as const).map(([href, label, Icon]) =>
+    {([["/", "Home", Home], ["/communities", "Communities", Users], ["/billing", "Plus", Sparkles], ["/profile", "Profile", User]] as const).map(([href, label, Icon]) =>
       <Link key={href} href={href} aria-current={path === href ? "page" : undefined}><Icon size={22} />{label}</Link>)}
   </nav>;
 }

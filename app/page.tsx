@@ -14,7 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     <form action={register} className="card"><h2>Create account</h2>
       <input name="name" placeholder="Full name" required /><input name="university" placeholder="University or institution" />
       <input name="email" type="email" placeholder="Email" required />
-      <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} maxLength={72} required /><Submit>Create account</Submit></form>
+      <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} maxLength={72} required /><p><small>By creating an account you accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</small></p><Submit>Create account</Submit></form>
   </>;
   const { db } = await mongo();
   const posts = await db.collection("posts").find({ communityId: null }).sort({ createdAt: -1 }).limit(30).toArray();
@@ -26,7 +26,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     {!posts.length && <p className="card">No posts yet. Publish the first one.</p>}
     {posts.map((p) => <article key={String(p._id)} className="card">
       <div className="row start"><span className="avatar" aria-hidden>{p.author[0].toUpperCase()}</span>
-        <div><b>{p.author}</b><br /><small>{p.createdAt.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</small></div></div>
+        <div><b><a href={`/profile/${p.authorId}`}>{p.author}</a></b><br /><small>{p.createdAt.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</small></div></div>
       <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
       <Like id={String(p._id)} count={p.likes.length} liked={p.likes.some((x: unknown) => String(x) === String(u._id))} action={toggleLike} />
       <Report id={String(p._id)} />

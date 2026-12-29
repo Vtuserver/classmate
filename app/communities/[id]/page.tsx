@@ -23,7 +23,7 @@ export default async function Community({ params }: { params: Promise<{ id: stri
       : <form action={joinCommunity} className="card"><p>Join to post and comment.</p><input type="hidden" name="id" value={id} /><Submit>Join</Submit></form>}
     {!posts.length && <p className="card">No discussions yet. Ask the first question.</p>}
     {posts.map((p) => <article key={String(p._id)} className="card">
-      <b>{p.author}</b><p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+      <b><a href={`/profile/${p.authorId}`}>{p.author}</a></b><p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
       <Like id={String(p._id)} count={p.likes.length} liked={has(p.likes)} action={toggleLike} />
       <Report id={String(p._id)} />
       <details><summary>Comments ({p.comments.length})</summary>
@@ -33,7 +33,7 @@ export default async function Community({ params }: { params: Promise<{ id: stri
       {moderator && <details><summary>Delete post</summary><form action={deletePost}><input type="hidden" name="id" value={String(p._id)} /><Submit>Confirm delete</Submit></form></details>}
     </article>)}
     <details className="card"><summary>Members</summary>
-      {members.map((m) => <div key={String(m._id)} className="row"><p>{m.name}</p>
+      {members.map((m) => <div key={String(m._id)} className="row"><p><a href={`/profile/${m._id}`}>{m.name}</a></p>
         {moderator && String(m._id) !== String(c.ownerId) && <form action={removeMember}><input type="hidden" name="communityId" value={id} /><input type="hidden" name="userId" value={String(m._id)} /><Submit>Remove</Submit></form>}</div>)}
     </details>
   </>;

@@ -1,0 +1,9 @@
+export default function Privacy() {
+  return <div className="card"><h1>Privacy Policy (draft)</h1>
+    <p><b>What we collect:</b> your name, email, institution and profile details; a scrambled (hashed) password; your posts, comments, likes, follows, communities and reports; payment records; and your IP address for a short time to limit abuse.</p>
+    <p><b>Why:</b> to run your account, keep the platform safe and process payments.</p>
+    <p><b>Who can see it:</b> signed-in users can see your profile and posts, but not your email. Administrators can review accounts and reports.</p>
+    <p><b>Service providers:</b> Vercel (hosting), MongoDB Atlas (database) and Paystack (payments). They may process data outside Nigeria.</p>
+    <p><b>Cookies:</b> one login cookie, which lasts up to 7 days.</p>
+    <p><b>Your choices:</b> ask the Classmate administrator for a copy, correction or deletion of your data.</p></div>;
+}
