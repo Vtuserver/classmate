@@ -24,7 +24,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const top = await db.collection("communities").aggregate([{ $addFields: { size: { $size: "$members" } } }, { $sort: { size: -1 } }, { $limit: 5 }]).toArray();
   return <div className="columns"><div>
     <div className="card hero"><h1>Welcome to Classmate, {u.name}!</h1>Your academic community, always.<br />
-      <a className="cta" href="/communities">Join a study community</a>{u.role === "admin" && <a className="cta" href="/admin/revenue">Revenue dashboard</a>}{u.role === "admin" && <a className="cta" href="/admin/reports">Reports</a>}</div>
+      <a className="cta" href="/communities">Join a study community</a>{u.role === "admin" && <a className="cta" href="/admin/revenue">Revenue dashboard</a>}{u.role === "admin" && <a className="cta" href="/admin/reports">Reports</a>}{u.role === "admin" && <a className="cta" href="/admin/users">Users</a>}</div>
     <form action={createPost} className="card"><Composer /></form>
     <div className="row start" style={{ marginBottom: 12 }}>{[["", "All"], ["following", "Following"], ["saved", "Saved"]].map(([key, label]) =>
       <a key={label} className="cta" style={(feed ?? "") === key ? undefined : { background: "#eee9fc" }} aria-current={(feed ?? "") === key ? "page" : undefined} href={key ? `/?feed=${key}` : "/"}>{label}</a>)}</div>

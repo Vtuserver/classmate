@@ -34,6 +34,7 @@ export async function login(f: FormData) {
   const { db } = await mongo();
   const u = await db.collection("users").findOne({ email });
   if (!u || !(await bcrypt.compare(String(f.get("password")), u.password))) redirect("/?error=Wrong email or password");
+  if (u.suspended) redirect("/?error=This account is suspended. Contact the administrator.");
   await clearLimit(pair);
   await signIn(u._id.toString());
   redirect("/");

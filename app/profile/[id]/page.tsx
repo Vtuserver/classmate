@@ -9,7 +9,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const { db } = await mongo(), _id = new ObjectId(id);
   // Only public fields: never send email or password to the page
-  const p = await db.collection("users").findOne({ _id }, { projection: { name: 1, bio: 1, university: 1, discipline: 1, level: 1 } });
+  const p = await db.collection("users").findOne({ _id }, { projection: { name: 1, bio: 1, university: 1, discipline: 1, level: 1, verified: 1 } });
   if (!p) notFound();
   const follows = db.collection("follows");
   const [followers, following, mine, posts] = await Promise.all([
@@ -18,7 +18,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     db.collection("posts").find({ authorId: _id }).sort({ createdAt: -1 }).limit(10).toArray(),
   ]);
   return <>
-    <div className="card hero"><h1>{p.name}</h1>{[p.discipline, p.level, p.university].filter(Boolean).join(" · ")}<br />{followers} followers · {following} following</div>
+    <div className="card hero"><h1>{p.name}{p.verified && " ✓"}</h1>{[p.discipline, p.level, p.university].filter(Boolean).join(" · ")}<br />{followers} followers · {following} following</div>
     {p.bio && <p className="card">{p.bio}</p>}
     {String(me._id) === id ? <details className="card"><summary>Edit profile</summary><form action={saveProfile}>
       {([["university", "University or institution", 120], ["discipline", "Academic discipline", 100], ["level", "Academic level", 50]] as const).map(([k, label, max]) =>

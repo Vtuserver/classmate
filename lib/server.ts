@@ -39,7 +39,7 @@ export async function currentUser() {
   const user = await db.collection("users").findOne({ _id: new ObjectId(id) }, { projection: { password: 0 } });
   // A password reset signs out older sessions
   if (user?.passwordChangedAt && issued < Math.floor(user.passwordChangedAt.getTime() / 1000)) return null;
-  return user;
+  return user?.suspended ? null : user;
 }
 export async function requireUser() {
   return (await currentUser()) ?? redirect("/");
