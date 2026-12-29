@@ -3,13 +3,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { useOptimistic, useState } from "react";
-import { Home, Users, Sparkles, Heart, User, Search } from "lucide-react";
+import { Heart, Menu } from "lucide-react";
+import { main, more, admin } from "./menu-items";
 
-export function Nav() {
+export function Nav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
+  const link = ([href, label, Icon]: readonly [string, string, React.ElementType], cls?: string) =>
+    <Link key={href} href={href} className={cls} aria-current={path === href || (href !== "/" && path.startsWith(href + "/")) ? "page" : undefined}><Icon size={20} />{label}</Link>;
   return <nav aria-label="Main"><b>Classmate</b>
-    {([["/", "Home", Home], ["/search", "Search", Search], ["/communities", "Communities", Users], ["/billing", "Plus", Sparkles], ["/profile", "Profile", User]] as const).map(([href, label, Icon]) =>
-      <Link key={href} href={href} aria-current={path === href ? "page" : undefined}><Icon size={20} />{label}</Link>)}
+    {main.map((x) => link(x))}
+    {more.map((x) => link(x, "extra"))}
+    {isAdmin && <><small className="extra">Admin</small>{admin.map((x) => link(x, "extra"))}</>}
+    {link(["/menu", "More", Menu], "only-mobile")}
   </nav>;
 }
 export function Submit({ children, className }: { children: React.ReactNode; className?: string }) {

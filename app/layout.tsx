@@ -8,7 +8,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const u = await currentUser();
   const unread = u ? await (await mongo()).db.collection("notifications").countDocuments({ userId: u._id, read: false }) : 0;
   return <html lang="en"><body>
-    <Nav />
+    {u && <Nav isAdmin={u.role === "admin"} />}
     {u && <a className="bell" href="/notifications" aria-label={`Notifications, ${unread} unread`}><Bell size={22} />{unread > 0 && <span>{unread > 99 ? "99+" : unread}</span>}</a>}
     <main>{children}</main>
   </body></html>;
