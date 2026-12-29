@@ -35,9 +35,10 @@ export async function logout() {
   redirect("/");
 }
 export async function createPost(f: FormData) {
-  const u = await requireUser(), body = text(f, "body", 2000);
-  if (body) await (await mongo()).db.collection("posts").insertOne({ body, authorId: u._id, author: u.name, likes: [], comments: [], createdAt: new Date() });
-  revalidatePath("/");
+  const u = await requireUser(), body = text(f, "body", 2000), cid = text(f, "communityId", 24);
+  if (cid && !(await isMember(cid, u._id))) return;
+  if (body) await (await mongo()).db.collection("posts").insertOne({ body, communityId: cid ? new ObjectId(cid) : null, authorId: u._id, author: u.name, likes: [], comments: [], createdAt: new Date() });
+  revalidatePath("/", "layout");
 }
 export async function toggleLike(f: FormData) {
   const u = await requireUser();
@@ -47,20 +48,22 @@ export async function toggleLike(f: FormData) {
 }
 export async function comment(f: FormData) {
   const u = await requireUser(), body = text(f, "body", 500);
+  const post = await (await mongo()).db.collection("posts").findOne({ _id: new ObjectId(text(f, "id", 24)) });
+  if (!post || (post.communityId && !(await isMember(String(post.communityId), u._id)))) return;
   if (body) await (await mongo()).db.collection<{ comments: object[] }>("posts").updateOne(
     { _id: new ObjectId(text(f, "id", 24)) }, { $push: { comments: { author: u.name, body } } });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 export async function createCommunity(f: FormData) {
   const u = await requireUser(), name = text(f, "name", 80);
   if (name) await (await mongo()).db.collection("communities").updateOne({ name },
-    { $setOnInsert: { name, description: text(f, "description", 300), ownerId: u._id, members: [u._id] } }, { upsert: true });
+    { $setOnInsert: { name, description: text(f, "description", 300), rules: text(f, "rules", 500), ownerId: u._id, members: [u._id] } }, { upsert: true });
   revalidatePath("/communities");
 }
 export async function joinCommunity(f: FormData) {
   const u = await requireUser();
-  await (await mongo()).db.collection("communities").updateOne({ _id: new ObjectId(text(f, "id", 24)) }, { $addToSet: { members: u._id } });
-  revalidatePath("/communities");
+  await (await mongo()).db.collection("communities").updateOne({ _id: new ObjectId(text(f, "id", 24)), banned: { $ne: u._id } }, { $addToSet: { members: u._id } });
+  revalidatePath("/", "layout");
 }
 export async function upgrade(f: FormData) {
   const u = await requireUser(), { db } = await mongo();
@@ -75,4 +78,26 @@ export async function upgrade(f: FormData) {
     redirect("/billing?error=Payment could not start. You have not been charged.");
   }
   redirect(url);
+}
+
+async function isMember(communityId: string, userId: ObjectId) {
+  return !!(await (await mongo()).db.collection("communities").findOne({ _id: new ObjectId(communityId), members: userId }));
+}
+// Only the community owner or a platform admin may moderate.
+async function moderated(communityId: ObjectId) {
+  const u = await requireUser();
+  const c = await (await mongo()).db.collection("communities").findOne({ _id: communityId });
+  return c && (u.role === "admin" || String(c.ownerId) === String(u._id)) ? c : null;
+}
+export async function deletePost(f: FormData) {
+  const { db } = await mongo();
+  const post = await db.collection("posts").findOne({ _id: new ObjectId(text(f, "id", 24)) });
+  if (post?.communityId && (await moderated(post.communityId))) await db.collection("posts").deleteOne({ _id: post._id });
+  revalidatePath("/", "layout");
+}
+export async function removeMember(f: FormData) {
+  const c = await moderated(new ObjectId(text(f, "communityId", 24))), member = new ObjectId(text(f, "userId", 24));
+  if (c && String(member) !== String(c.ownerId)) await (await mongo()).db.collection<{ members: ObjectId[]; banned: ObjectId[] }>("communities")
+    .updateOne({ _id: c._id }, { $pull: { members: member }, $addToSet: { banned: member } });
+  revalidatePath("/", "layout");
 }

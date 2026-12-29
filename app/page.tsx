@@ -16,7 +16,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} maxLength={72} required /><Submit>Create account</Submit></form>
   </>;
   const { db } = await mongo();
-  const posts = await db.collection("posts").find().sort({ createdAt: -1 }).limit(30).toArray();
+  const posts = await db.collection("posts").find({ communityId: null }).sort({ createdAt: -1 }).limit(30).toArray();
   const top = await db.collection("communities").aggregate([{ $addFields: { size: { $size: "$members" } } }, { $sort: { size: -1 } }, { $limit: 5 }]).toArray();
   return <div className="columns"><div>
     <div className="card hero"><h1>Welcome to Classmate, {u.name}!</h1>Your academic community, always.<br />
