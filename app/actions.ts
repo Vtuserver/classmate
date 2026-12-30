@@ -40,6 +40,9 @@ export async function login(f: FormData) {
   redirect("/");
 }
 export async function logout() {
+  // Stop alerts going to this account once it logs out, which matters on shared phones
+  const u = await requireUser();
+  await (await mongo()).db.collection("push_subscriptions").deleteMany({ userId: u._id });
   (await cookies()).delete("session");
   redirect("/");
 }

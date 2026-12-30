@@ -1,4 +1,6 @@
 "use server";
+import { after } from "next/server";
+import { push } from "@/lib/push";
 import bcrypt from "bcryptjs";
 import { ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
@@ -19,6 +21,7 @@ export async function sendMessage(f: FormData) {
   await db.collection("messages").insertOne({ from: u._id, to, body, createdAt: new Date() });
   await db.collection("notifications").updateOne({ userId: to, key: `msg:${u._id}` },
     { $set: { text: `${u.name} sent you a message`, link: `/messages/${u._id}`, read: false, createdAt: new Date() } }, { upsert: true });
+  after(() => push(to, `${u.name} sent you a message`, `/messages/${u._id}`));
   refresh();
 }
 export async function toggleBlock(f: FormData) {
