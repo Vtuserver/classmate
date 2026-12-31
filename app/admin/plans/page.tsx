@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, mongo } from "@/lib/server";
 import { getPlans, tierIds, type Plan } from "@/lib/plans";
 
-const fields = [["price", "Price (₦)"], ["months", "Duration (months)"], ["ai", "AI requests a day"], ["join", "Live sessions joined a month"], ["start", "Live sessions started a month"], ["followers", "Maximum followers"]] as const;
+const fields = [["price", "Price (₦)"], ["months", "Duration (months)"], ["ai", "AI requests a day"], ["join", "Live sessions joined a month"], ["start", "Live sessions started a month"], ["followers", "Maximum followers"], ["uploads", "Attachments a day (files, board, voice)"]] as const;
 
 async function save(f: FormData) {
   "use server";

@@ -1,4 +1,4 @@
-export type Item = { url: string; kind: "image" | "video" | "audio" };
+export type Item = { url: string; kind: "image" | "video" | "audio" | "file" };
 
 // Accepts only files this user uploaded to this app's own Blob store.
 export function readMedia(f: FormData, userId: unknown): Item[] {
@@ -7,7 +7,7 @@ export function readMedia(f: FormData, userId: unknown): Item[] {
     try {
       const { url, kind } = JSON.parse(String(raw)), x = new URL(url);
       const ok = store && x.protocol === "https:" && x.hostname === `${store}.public.blob.vercel-storage.com` && x.pathname.startsWith(`/u/${userId}/`);
-      return ok && ["image", "video", "audio"].includes(kind) ? [{ url: x.href, kind }] : [];
+      return ok && ["image", "video", "audio", "file"].includes(kind) ? [{ url: x.href, kind }] : [];
     } catch { return []; }
   });
 }

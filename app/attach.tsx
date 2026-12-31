@@ -23,9 +23,9 @@ export function Attach({ userId }: { userId: string }) {
     setStatus("Uploading…");
     try {
       const { url } = await upload(`u/${userId}/${name.replace(/[^\w.-]/g, "_")}`, file, { access: "public", handleUploadUrl: "/api/upload", contentType: type });
-      setItems((list) => [...list, { url, kind: type.split("/")[0] as Item["kind"] }].slice(0, 4));
+      setItems((list) => [...list, { url, kind: (/^(image|video|audio)\//.test(type) ? type.split("/")[0] : "file") as Item["kind"] }].slice(0, 4));
       setStatus("");
-    } catch { setStatus("Upload failed. Check the file type and your connection."); }
+    } catch { setStatus("Upload failed. Check the file type and connection, or your daily limit under Plus."); }
     input.current?.setCustomValidity("");
   }
   async function record() {
@@ -41,7 +41,7 @@ export function Attach({ userId }: { userId: string }) {
     } catch { setStatus("Allow microphone access to record."); }
   }
   return <div className="attach">
-    <label className="like"><Paperclip size={18} /><span>Attach</span><input ref={input} type="file" accept="image/*,video/*,audio/*" hidden
+    <label className="like"><Paperclip size={18} /><span>Attach</span><input ref={input} type="file" accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" hidden
       onChange={(e) => { const file = e.target.files?.[0]; if (file) send(file, file.name); e.target.value = ""; }} /></label>
     <button type="button" className={recording ? "like on" : "like"} onClick={record}>{recording ? <Square size={18} /> : <Mic size={18} />}{recording ? "Stop" : "Voice"}</button>
     <button type="button" className="like" onClick={() => setBoard(!board)}><PenLine size={18} />Board</button>

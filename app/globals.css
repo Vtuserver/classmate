@@ -35,3 +35,4 @@ nav{overflow-y:auto;gap:2px}nav a{padding:9px 12px;flex:none}nav small{padding:1
 @media(max-width:900px){.composer{bottom:76px}}
 .media{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin:8px 0}audio.media{min-width:220px}.attach{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.attach label,.attach button.like{display:inline-flex;gap:6px;align-items:center;border-radius:12px;cursor:pointer;padding:7px 12px}.composer{flex-wrap:wrap}
 .board{width:100%;margin:8px 0}.board canvas{width:100%;background:#fff;border:2px solid #E8E5F4;border-radius:12px;touch-action:none;display:block;margin-bottom:8px}
+.compare{border-collapse:collapse;width:100%;font-size:.85rem}.compare th,.compare td{padding:10px;border-bottom:1px solid #E8E5F4;text-align:center;min-width:80px}.compare tbody th{text-align:left;min-width:140px}.compare thead{color:#4B19C8}
