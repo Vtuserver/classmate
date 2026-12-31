@@ -1,4 +1,5 @@
 "use server";
+import { planFor } from "@/lib/plans";
 import { mongo, requireUser } from "@/lib/server";
 import { allow } from "@/lib/limit";
 
@@ -9,7 +10,7 @@ export async function ask(_: string, f: FormData) {
   const { OPENAI_API_KEY, OPENAI_MODEL } = process.env;
   if (!OPENAI_API_KEY || !OPENAI_MODEL) return "Classmate AI is not set up yet.";
   if (!task || !text) return "Enter a topic or some notes.";
-  const max = u.plusUntil > new Date() ? 30 : 5;
+  const max = (await planFor(u as never)).ai;
   if (!(await allow(`ai:${u._id}`, max, 1440))) return `You have used your ${max} requests for this 24-hour period.`;
   if (!(await allow("ai:everyone", 200, 1440))) return "Classmate AI is busy. Try again tomorrow.";
   try {

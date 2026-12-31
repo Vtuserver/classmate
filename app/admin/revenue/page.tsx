@@ -32,10 +32,7 @@ export default async function Revenue({ searchParams }: { searchParams: Promise<
     {error && <p className="error" role="alert">{error}</p>}
     <div className="card stats">{stats.map(([label, value]) => <div key={label}>{label}<b>{value}</b></div>)}
       <small>Amounts are gross, before Paystack fees and refunds.</small></div>
-    <h2>Plan prices (₦)</h2>
-    {plans.map((p) => <form key={String(p._id)} action={setPrice} className="card">
-      <label>{p.name}<input name="price" type="number" min={100} max={1000000} defaultValue={p.price} required /></label>
-      <input type="hidden" name="id" value={String(p._id)} /><Submit>Save price</Submit></form>)}
+    <p><a href="/admin/plans">Edit plan prices and limits</a></p>
     <form action={setCommission} className="card">
       <label>Event commission (%)<input name="percent" type="number" min={0} max={100} step="0.1" defaultValue={commission?.percent ?? 10} required /></label>
       <small>Applies to tickets bought from now on.</small><br /><Submit>Save commission</Submit></form>

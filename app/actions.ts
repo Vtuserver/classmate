@@ -82,20 +82,6 @@ export async function joinCommunity(f: FormData) {
   await (await mongo()).db.collection("communities").updateOne({ _id: new ObjectId(text(f, "id", 24)), banned: { $ne: u._id } }, { $addToSet: { members: u._id } });
   revalidatePath("/", "layout");
 }
-export async function upgrade(f: FormData) {
-  const u = await requireUser(), { db } = await mongo();
-  const plan = await db.collection<{ _id: string; price: number; months: number }>("subscription_plans").findOne({ _id: text(f, "plan", 20) });
-  if (!plan) redirect("/billing?error=Plan not found");
-  const reference = `cm_${randomUUID()}`;
-  await db.collection("payments").insertOne({ reference, userId: u._id, amount: plan.price, months: plan.months, status: "pending", createdAt: new Date() });
-  let url: string;
-  try {
-    url = (await paystack("/transaction/initialize", { email: u.email, amount: plan.price * 100, currency: "NGN", reference, callback_url: `${process.env.APP_URL}/billing` })).authorization_url;
-  } catch {
-    redirect("/billing?error=Payment could not start. You have not been charged.");
-  }
-  redirect(url);
-}
 
 async function isMember(communityId: string, userId: ObjectId) {
   return !!(await (await mongo()).db.collection("communities").findOne({ _id: new ObjectId(communityId), members: userId }));

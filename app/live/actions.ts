@@ -1,4 +1,5 @@
 "use server";
+import { planFor, useStart } from "@/lib/plans";
 import { ObjectId } from "mongodb";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -12,6 +13,7 @@ const service = () => new RoomServiceClient(process.env.LIVEKIT_URL!.replace(/^w
 export async function startRoom(f: FormData) {
   const u = await requireUser(), title = String(f.get("title") ?? "").trim().slice(0, 100);
   if (!process.env.LIVEKIT_URL || !title || !(await allow(`live:${u._id}`, 5, 60))) redirect("/live?error=Could not start. Check the title and setup (5 rooms an hour).");
+  if (u.role !== "admin" && !(await useStart(u._id, (await planFor(u as never)).start))) redirect("/live?error=You have started all the live sessions your plan allows this month. See Plus to upgrade.");
   const { db } = await mongo();
   const r = await db.collection("live_rooms").insertOne({ title, kind: f.get("kind") === "audio" ? "audio" : "video", stream: f.get("mode") === "stream",
     hostId: u._id, host: u.name, banned: [], ended: false, createdAt: new Date() });

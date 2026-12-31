@@ -1,3 +1,4 @@
+import { planFor, useJoin } from "@/lib/plans";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { AccessToken, RoomServiceClient, TrackSource } from "livekit-server-sdk";
@@ -15,6 +16,8 @@ export default async function Room({ params }: { params: Promise<{ id: string }>
   if (room.ended || Date.now() - room.createdAt.getTime() > 6 * 3600000) return <p className="card">This session has ended.</p>;
   if (room.banned.includes(me)) return <p className="card">The host removed you from this session.</p>;
   const host = String(room.hostId) === me, manager = host || u.role === "admin";
+  if (!manager && !(await useJoin(u._id, id, (await planFor(u as never)).join)))
+    return <p className="card">You have joined all the live sessions your plan allows this month. <a href="/billing">See paid plans</a></p>;
   const at = new AccessToken(key, secret, { identity: me, name: u.name, ttl: "2h" });
   at.addGrant({ roomJoin: true, room: id, canSubscribe: true, canPublishData: true, canPublish: host || !room.stream,
     ...(room.kind === "audio" && { canPublishSources: [TrackSource.MICROPHONE] }) });

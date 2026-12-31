@@ -68,8 +68,8 @@ export async function settle(reference: string) {
     const r = await payments.updateOne({ reference, status: { $ne: "success" } },
       { $set: { status: "success", paidAt: new Date() } }, { session });
     if (!r.modifiedCount) return;
-    await db.collection("users").updateOne({ _id: p.userId }, [{ $set: { plusUntil: {
-      $dateAdd: { startDate: { $max: ["$$NOW", "$plusUntil"] }, unit: "month", amount: p.months } } } }], { session });
+    await db.collection("users").updateOne({ _id: p.userId }, [{ $set: { plusTier: p.tier ?? "bronze", plusUntil: { $dateAdd: { unit: "month", amount: p.months,
+      startDate: { $cond: [{ $eq: [{ $ifNull: ["$plusTier", "bronze"] }, p.tier ?? "bronze"] }, { $max: ["$$NOW", "$plusUntil"] }, "$$NOW"] } } } } }], { session });
   }));
 }
 

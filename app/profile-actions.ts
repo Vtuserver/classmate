@@ -1,4 +1,5 @@
 "use server";
+import { planFor } from "@/lib/plans";
 import { notify } from "@/lib/notify";
 import { ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
@@ -15,10 +16,12 @@ export async function toggleFollow(f: FormData) {
   const u = await requireUser(), id = String(f.get("id"));
   if (!ObjectId.isValid(id) || id === String(u._id)) return;
   const { db } = await mongo(), followingId = new ObjectId(id);
-  if (!(await db.collection("users").findOne({ _id: followingId }))) return;
+  const target = await db.collection("users").findOne({ _id: followingId });
+  if (!target) return;
+  const cap = (await planFor(target as never)).followers;
   const key = { _id: `${u._id}:${id}` };
   const follows = db.collection<{ _id: string; followerId: ObjectId; followingId: ObjectId }>("follows");
-  if (!(await follows.deleteOne(key)).deletedCount)
+  if (!(await follows.deleteOne(key)).deletedCount && (await follows.countDocuments({ followingId })) < cap)
     await follows.updateOne(key, { $setOnInsert: { followerId: u._id, followingId } }, { upsert: true }).then(() => notify(followingId, u as never, "started following you", `/profile/${u._id}`, `follow:${u._id}`));
   revalidatePath("/", "layout");
 }
