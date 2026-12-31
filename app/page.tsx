@@ -1,3 +1,4 @@
+import { Landing } from "./landing";
 import { Media } from "@/app/media";
 import { PostCard } from "@/app/post";
 import { Report } from "@/app/report";
@@ -7,17 +8,7 @@ import { register, login, logout, createPost, toggleLike, comment } from "./acti
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; feed?: string }> }) {
   const u = await currentUser(), { error, feed } = await searchParams;
-  if (!u) return <>
-    <div className="card hero"><h1>Learn. Connect. Grow.</h1>Your academic community, always.</div>
-    {error && <p className="error" role="alert">{error}</p>}
-    <form action={login} className="card"><h2>Log in</h2>
-      <input name="email" type="email" placeholder="Email" required />
-      <input name="password" type="password" placeholder="Password" required /><Submit>Log in</Submit> <a href="/forgot-password">Forgot password?</a></form>
-    <form action={register} className="card"><h2>Create account</h2>
-      <input name="name" placeholder="Full name" required /><input name="university" placeholder="University or institution" />
-      <input name="email" type="email" placeholder="Email" required />
-      <input name="password" type="password" placeholder="Password (8+ characters)" minLength={8} maxLength={72} required /><p><small>By creating an account you accept the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</small></p><Submit>Create account</Submit></form>
-  </>;
+  if (!u) return <Landing />;
   const { db } = await mongo();
   const followed = feed === "following" ? (await db.collection("follows").find({ followerId: u._id }).toArray()).map((x) => x.followingId) : [];
   const filter = feed === "saved" ? { savedBy: u._id } : feed === "following" ? { communityId: null, authorId: { $in: followed } } : { communityId: null };

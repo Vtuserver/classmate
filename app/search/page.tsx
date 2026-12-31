@@ -9,8 +9,8 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
   const { db } = await mongo();
   const want = (t: string) => q.length >= 2 && (type === "all" || type === t);
   const [people, communities, posts] = await Promise.all([
-    want("people") ? db.collection("users").find({ $or: [{ name: match }, { university: match }, { discipline: match }] },
-      { projection: { name: 1, university: 1, discipline: 1 } }).limit(10).toArray() : [],
+    want("people") ? db.collection("users").find({ $or: [{ name: match }, { username: match }, { university: match }, { discipline: match }] },
+      { projection: { name: 1, username: 1, university: 1, discipline: 1 } }).limit(10).toArray() : [],
     want("communities") ? db.collection("communities").find({ $or: [{ name: match }, { description: match }] }).limit(10).toArray() : [],
     want("posts") ? db.collection("posts").find({ body: match }).sort({ createdAt: -1 }).limit(10).toArray() : [],
   ]);
@@ -23,7 +23,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
     </form>
     {q.length >= 2 && !people.length && !communities.length && !posts.length && <p className="card">No results for “{q}”.</p>}
     {!!people.length && <h2>People</h2>}
-    {people.map((p) => <p key={String(p._id)} className="card"><b><a href={`/profile/${p._id}`}>{p.name}</a></b><br /><small>{[p.discipline, p.university].filter(Boolean).join(" · ")}</small></p>)}
+    {people.map((p) => <p key={String(p._id)} className="card"><b><a href={`/profile/${p._id}`}>{p.name}</a></b>{p.username && ` @${p.username}`}<br /><small>{[p.discipline, p.university].filter(Boolean).join(" · ")}</small></p>)}
     {!!communities.length && <h2>Communities</h2>}
     {communities.map((c) => <p key={String(c._id)} className="card"><b><a href={`/communities/${c._id}`}>{c.name}</a></b><br /><small>{c.members.length} members</small></p>)}
     {!!posts.length && <h2>Posts</h2>}

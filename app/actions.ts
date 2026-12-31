@@ -1,4 +1,5 @@
 "use server";
+import { cleanUsername, uniqueUsernames } from "@/lib/username";
 import { readMedia } from "@/lib/media";
 import { notify } from "@/lib/notify";
 import { randomUUID } from "crypto";
@@ -14,15 +15,18 @@ const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").tri
 
 export async function register(f: FormData) {
   const name = text(f, "name", 80), email = text(f, "email", 200).toLowerCase(), pw = String(f.get("password"));
-  if (!name || !email.includes("@") || pw.length < 8 || pw.length > 72) redirect("/?error=Check your details (password: 8 to 72 characters)");
-  if (!(await allow(`register:${await clientIp()}`, 20, 60))) redirect("/?error=Too many sign-ups from this network. Try again in an hour.");
+  if (!name || !email.includes("@") || pw.length < 8 || pw.length > 72) redirect("/register?error=Check your details (password: 8 to 72 characters)");
+  if (!(await allow(`register:${await clientIp()}`, 20, 60))) redirect("/register?error=Too many sign-ups from this network. Try again in an hour.");
   const { db } = await mongo();
+  const username = cleanUsername(f.get("username"));
+  if (!username) redirect("/register?error=Choose a username of 3 to 20 letters, numbers or _");
+  await uniqueUsernames();
   let id: string;
   try {
-    id = (await db.collection("users").insertOne({ name, email, university: text(f, "university", 120), password: await bcrypt.hash(pw, 12), createdAt: new Date() })).insertedId.toString();
+    id = (await db.collection("users").insertOne({ name, username, email, university: text(f, "university", 120), password: await bcrypt.hash(pw, 12), createdAt: new Date() })).insertedId.toString();
   } catch (e) {
     if ((e as { code?: number }).code !== 11000) throw e;
-    redirect("/?error=That email is already registered");
+    redirect(`/register?error=That ${(e as { keyPattern?: { username?: number } }).keyPattern?.username ? "username is taken" : "email is already registered"}`);
   }
   await signIn(id);
   redirect("/");
@@ -31,11 +35,11 @@ export async function login(f: FormData) {
   const email = text(f, "email", 200).toLowerCase(), ip = await clientIp(), pair = `login:${email}:${ip}`;
   // Per network, per account and network, and per account across all networks
   if (!(await allow(`login-ip:${ip}`, 100, 15)) || !(await allow(pair, 5, 15)) || !(await allow(`login-email:${email}`, 50, 15)))
-    redirect("/?error=Too many attempts. Wait 15 minutes and try again.");
+    redirect("/login?error=Too many attempts. Wait 15 minutes and try again.");
   const { db } = await mongo();
-  const u = await db.collection("users").findOne({ email });
-  if (!u || !(await bcrypt.compare(String(f.get("password")), u.password))) redirect("/?error=Wrong email or password");
-  if (u.suspended) redirect("/?error=This account is suspended. Contact the administrator.");
+  const u = await db.collection("users").findOne(email.includes("@") ? { email } : { username: email.replace(/^@/, "") });
+  if (!u || !(await bcrypt.compare(String(f.get("password")), u.password))) redirect("/login?error=Wrong email, username or password");
+  if (u.suspended) redirect("/login?error=This account is suspended. Contact the administrator.");
   await clearLimit(pair);
   await signIn(u._id.toString());
   redirect("/");

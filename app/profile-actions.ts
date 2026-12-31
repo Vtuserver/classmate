@@ -1,4 +1,7 @@
 "use server";
+import { redirect } from "next/navigation";
+import { allow } from "@/lib/limit";
+import { cleanUsername, uniqueUsernames } from "@/lib/username";
 import { planFor } from "@/lib/plans";
 import { notify } from "@/lib/notify";
 import { ObjectId } from "mongodb";
@@ -24,4 +27,16 @@ export async function toggleFollow(f: FormData) {
   if (!(await follows.deleteOne(key)).deletedCount && (await follows.countDocuments({ followingId })) < cap)
     await follows.updateOne(key, { $setOnInsert: { followerId: u._id, followingId } }, { upsert: true }).then(() => notify(followingId, u as never, "started following you", `/profile/${u._id}`, `follow:${u._id}`));
   revalidatePath("/", "layout");
+}
+
+export async function setUsername(f: FormData) {
+  const u = await requireUser(), username = cleanUsername(f.get("username"));
+  const back = (m: string) => redirect(`/profile/${u._id}?message=${m}`);
+  if (!username) return back("Use 3 to 20 letters, numbers or _.");
+  if (!(await allow(`username:${u._id}`, 5, 1440))) return back("Too many changes today. Try tomorrow.");
+  await uniqueUsernames();
+  try { await (await mongo()).db.collection("users").updateOne({ _id: u._id }, { $set: { username } }); }
+  catch (e) { if ((e as { code?: number }).code !== 11000) throw e; return back("That username is taken."); }
+  revalidatePath("/", "layout");
+  back("Username saved.");
 }

@@ -43,5 +43,5 @@ export async function resetPassword(f: FormData) {
   await (await mongo()).db.collection("users").updateOne({ _id: r.userId },
     { $set: { password: await bcrypt.hash(password, 12), passwordChangedAt: new Date() } });
   await col.deleteMany({ userId: r.userId });
-  redirect("/?error=Password changed. Please log in.");
+  redirect("/login?error=Password changed. Please log in.");
 }
