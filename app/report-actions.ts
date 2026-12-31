@@ -14,7 +14,7 @@ export async function reportPost(_: string, f: FormData) {
   const post = await db.collection("posts").findOne({ _id: new ObjectId(id) });
   if (!post) return "That post no longer exists.";
   await db.collection("reports").updateOne({ postId: post._id, reporterId: u._id },
-    { $setOnInsert: { reason, author: post.author, body: post.body, status: "open", createdAt: new Date() } }, { upsert: true });
+    { $setOnInsert: { reason, author: post.author, body: post.body, media: post.media, status: "open", createdAt: new Date() } }, { upsert: true });
   return "Report sent. An admin will review it.";
 }
 export async function resolveReport(f: FormData) {

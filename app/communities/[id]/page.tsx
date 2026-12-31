@@ -20,7 +20,7 @@ export default async function Community({ params }: { params: Promise<{ id: stri
   return <>
     <div className="card hero"><h1>{c.name}</h1>{c.description}<br /><small style={{ color: "#fff" }}>{c.members.length} members</small></div>
     {c.rules && <div className="card"><b>Rules</b><p>{c.rules}</p></div>}
-    {member ? <form action={createPost} className="card"><input type="hidden" name="communityId" value={id} /><Composer /></form>
+    {member ? <form action={createPost} className="card"><input type="hidden" name="communityId" value={id} /><Composer userId={me} /></form>
       : has(c.banned) ? <p className="card">You were removed from this community.</p>
       : <form action={joinCommunity} className="card"><p>Join to post and comment.</p><input type="hidden" name="id" value={id} /><Submit>Join</Submit></form>}
     {!posts.length && <p className="card">No discussions yet. Ask the first question.</p>}

@@ -1,4 +1,5 @@
 "use client";
+import { Attach } from "@/app/attach";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
@@ -21,11 +22,12 @@ export function Submit({ children, className }: { children: React.ReactNode; cla
   const { pending } = useFormStatus();
   return <button className={className} disabled={pending} aria-busy={pending}>{pending ? "Please wait…" : children}</button>;
 }
-export function Composer() {
+export function Composer({ userId }: { userId: string }) {
   const [n, setN] = useState(0);
   return <>
-    <textarea name="body" aria-label="New post" placeholder="Ask a question or share a win" required maxLength={2000} rows={3}
+    <textarea name="body" aria-label="New post" placeholder="Ask a question or share a win" maxLength={2000} rows={3}
       onChange={(e) => setN(e.target.value.length)} onBlur={(e) => setN(e.target.value.length)} />
+    <Attach userId={userId} />
     <div className="row"><small>{n}/2000</small><Submit>Publish</Submit></div>
   </>;
 }

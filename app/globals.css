@@ -33,3 +33,4 @@ nav{overflow-y:auto;gap:2px}nav a{padding:9px 12px;flex:none}nav small{padding:1
 .cover{height:72px;border-radius:12px;color:#fff;font-size:2rem;font-weight:800;display:grid;place-items:center;margin-bottom:12px}
 .date{flex:none;width:58px;text-align:center;background:#FFC928;color:#17152C;border-radius:12px;padding:6px}.date b{display:block;font-size:1.4rem}.tag{background:#f1edfd;color:#4B19C8;border-radius:99px;padding:2px 10px;font-size:.75rem;font-weight:700}
 @media(max-width:900px){.composer{bottom:76px}}
+.media{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin:8px 0}audio.media{min-width:220px}.attach{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.attach label,.attach button.like{display:inline-flex;gap:6px;align-items:center;border-radius:12px;cursor:pointer;padding:7px 12px}.composer{flex-wrap:wrap}

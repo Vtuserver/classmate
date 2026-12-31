@@ -1,4 +1,5 @@
 "use server";
+import { readMedia } from "@/lib/media";
 import { after } from "next/server";
 import { push } from "@/lib/push";
 import bcrypt from "bcryptjs";
@@ -14,11 +15,12 @@ const refresh = () => revalidatePath("/", "layout");
 
 export async function sendMessage(f: FormData) {
   const u = await requireUser(), to = oid(text(f, "to", 24)), body = text(f, "body", 2000);
-  if (!body || String(to) === String(u._id) || !(await allow(`msg:${u._id}`, 30, 1))) return;
+  const media = readMedia(f, u._id);
+  if ((!body && !media.length) || String(to) === String(u._id) || !(await allow(`msg:${u._id}`, 30, 1))) return;
   const { db } = await mongo();
   if (!(await db.collection("users").findOne({ _id: to, suspended: { $ne: true } }))) return;
   if (await db.collection("user_blocks").findOne({ $or: [{ by: u._id, target: to }, { by: to, target: u._id }] })) return;
-  await db.collection("messages").insertOne({ from: u._id, to, body, createdAt: new Date() });
+  await db.collection("messages").insertOne({ from: u._id, to, body, media, createdAt: new Date() });
   await db.collection("notifications").updateOne({ userId: to, key: `msg:${u._id}` },
     { $set: { text: `${u.name} sent you a message`, link: `/messages/${u._id}`, read: false, createdAt: new Date() } }, { upsert: true });
   after(() => push(to, `${u.name} sent you a message`, `/messages/${u._id}`));
@@ -42,10 +44,10 @@ export async function deleteResource(f: FormData) {
   refresh();
 }
 export async function announce(f: FormData) {
-  await requireAdmin();
+  const admin = await requireAdmin(), media = readMedia(f, admin._id);
   const col = (await mongo()).db.collection("platform_announcements"), id = text(f, "id", 24), body = text(f, "body", 500);
   if (id) await col.deleteOne({ _id: oid(id) });
-  else if (body) await col.insertOne({ body, createdAt: new Date() });
+  else if (body || media.length) await col.insertOne({ body, media, createdAt: new Date() });
   refresh();
 }
 export async function changePassword(f: FormData) {

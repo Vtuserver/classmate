@@ -1,3 +1,5 @@
+import { Media } from "@/app/media";
+import { Attach } from "@/app/attach";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { requireUser, mongo } from "@/lib/server";
@@ -19,9 +21,9 @@ export default async function Chat({ params }: { params: Promise<{ id: string }>
   return <><AutoRefresh />
     <div className="card row"><div className="row start"><span className="avatar" aria-hidden>{p.name[0].toUpperCase()}</span><b><a href={`/profile/${id}`}>{p.name}</a></b></div>
       <form action={toggleBlock}>{hidden}<Submit className="like">{blocked ? "Unblock" : "Block"}</Submit></form></div>
-    <div className="chat">{list.map((m) => <div key={String(m._id)} className={String(m.from) === String(u._id) ? "bubble mine" : "bubble"}>{m.body}<br />
+    <div className="chat">{list.map((m) => <div key={String(m._id)} className={String(m.from) === String(u._id) ? "bubble mine" : "bubble"}>{m.body}<Media items={m.media} /><br />
       <small>{m.createdAt.toLocaleString("en-NG", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Lagos" })}</small>
       {String(m.to) === String(u._id) && <form action={flag}><input type="hidden" name="kind" value="messages" /><input type="hidden" name="id" value={String(m._id)} /><button className="link">Report</button></form>}</div>)}
       <ScrollEnd count={list.length} /></div>
-    {!blocked && <form action={sendMessage} className="card composer">{hidden}<textarea name="body" aria-label="Message" placeholder="Write a message" rows={1} required maxLength={2000} /><Submit>Send</Submit></form>}</>;
+    {!blocked && <form action={sendMessage} className="card composer">{hidden}<textarea name="body" aria-label="Message" placeholder="Write a message" rows={1} maxLength={2000} /><Attach userId={String(u._id)} /><Submit>Send</Submit></form>}</>;
 }

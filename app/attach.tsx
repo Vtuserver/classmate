@@ -1,0 +1,49 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { upload } from "@vercel/blob/client";
+import { Paperclip, Mic, Square } from "lucide-react";
+import type { Item } from "@/lib/media";
+
+export function Attach({ userId }: { userId: string }) {
+  const [items, setItems] = useState<Item[]>([]);
+  const [status, setStatus] = useState("");
+  const [recording, setRecording] = useState(false);
+  const input = useRef<HTMLInputElement>(null), recorder = useRef<MediaRecorder | null>(null);
+  useEffect(() => {
+    const form = input.current?.form, clear = () => { setItems([]); setStatus(""); };
+    form?.addEventListener("reset", clear);
+    return () => { form?.removeEventListener("reset", clear); recorder.current?.stream.getTracks().forEach((t) => t.stop()); };
+  }, []);
+  async function send(file: Blob, name: string) {
+    if (file.size > 25 * 1024 * 1024) return setStatus("Files must be under 25 MB.");
+    const type = file.type.split(";")[0];
+    input.current?.setCustomValidity("Wait for the upload to finish.");
+    setStatus("Uploading…");
+    try {
+      const { url } = await upload(`u/${userId}/${name.replace(/[^\w.-]/g, "_")}`, file, { access: "public", handleUploadUrl: "/api/upload", contentType: type });
+      setItems((list) => [...list, { url, kind: type.split("/")[0] as Item["kind"] }].slice(0, 4));
+      setStatus("");
+    } catch { setStatus("Upload failed. Check the file type and your connection."); }
+    input.current?.setCustomValidity("");
+  }
+  async function record() {
+    if (recording) return recorder.current?.stop();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = (recorder.current = new MediaRecorder(stream)), parts: Blob[] = [];
+      r.ondataavailable = (e) => parts.push(e.data);
+      r.onstop = () => { stream.getTracks().forEach((t) => t.stop()); setRecording(false);
+        send(new Blob(parts, { type: r.mimeType }), r.mimeType.includes("mp4") ? "voice.m4a" : "voice.webm"); };
+      r.start(); setRecording(true); setStatus("Recording… tap stop to attach.");
+      setTimeout(() => r.state === "recording" && r.stop(), 300000);
+    } catch { setStatus("Allow microphone access to record."); }
+  }
+  return <div className="attach">
+    <label className="like"><Paperclip size={18} /><span>Attach</span><input ref={input} type="file" accept="image/*,video/*,audio/*" hidden
+      onChange={(e) => { const file = e.target.files?.[0]; if (file) send(file, file.name); e.target.value = ""; }} /></label>
+    <button type="button" className={recording ? "like on" : "like"} onClick={record}>{recording ? <Square size={18} /> : <Mic size={18} />}{recording ? "Stop" : "Voice"}</button>
+    <small role="status">{status}{items.length > 0 && ` ${items.length} attached`}</small>
+    {items.map((m) => <input key={m.url} type="hidden" name="media" value={JSON.stringify(m)} />)}
+    {items.length > 0 && <button type="button" className="link" onClick={() => setItems([])}>Remove</button>}
+  </div>;
+}

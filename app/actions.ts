@@ -1,4 +1,5 @@
 "use server";
+import { readMedia } from "@/lib/media";
 import { notify } from "@/lib/notify";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
@@ -49,7 +50,8 @@ export async function logout() {
 export async function createPost(f: FormData) {
   const u = await requireUser(), body = text(f, "body", 2000), cid = text(f, "communityId", 24);
   if (cid && !(await isMember(cid, u._id))) return;
-  if (body) await (await mongo()).db.collection("posts").insertOne({ body, communityId: cid ? new ObjectId(cid) : null, authorId: u._id, author: u.name, likes: [], comments: [], createdAt: new Date() });
+  const media = readMedia(f, u._id);
+  if (body || media.length) await (await mongo()).db.collection("posts").insertOne({ body, media, communityId: cid ? new ObjectId(cid) : null, authorId: u._id, author: u.name, likes: [], comments: [], createdAt: new Date() });
   revalidatePath("/", "layout");
 }
 export async function toggleLike(f: FormData) {

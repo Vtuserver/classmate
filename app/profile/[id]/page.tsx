@@ -1,3 +1,4 @@
+import { Media } from "@/app/media";
 import { uploadPhoto } from "@/app/photo/actions";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
@@ -29,6 +30,6 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     {String(me._id) === id && <form action={uploadPhoto} className="card"><label>Profile photo (under 2 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required /></label><Submit>Upload photo</Submit></form>}
     <h2>Recent posts</h2>
     {!posts.length && <p className="card">No posts yet.</p>}
-    {posts.map((x) => <p key={String(x._id)} className="card" style={{ whiteSpace: "pre-wrap" }}>{x.body}</p>)}
+    {posts.map((x) => <div key={String(x._id)} className="card" style={{ whiteSpace: "pre-wrap" }}>{x.body}<Media items={x.media} /></div>)}
   </>;
 }

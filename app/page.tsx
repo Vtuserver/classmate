@@ -1,3 +1,4 @@
+import { Media } from "@/app/media";
 import { PostCard } from "@/app/post";
 import { Report } from "@/app/report";
 import { currentUser, mongo } from "@/lib/server";
@@ -29,8 +30,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   return <div className="columns"><div>
     <div className="card hero"><h1>Welcome to Classmate, {u.name}!</h1>Your academic community, always.<br />
       <a className="cta" href="/communities">Join a study community</a><a className="cta" href="/resources">Share resources</a></div>
-    {news && <p className="card"><b>Announcement:</b> {news.body}</p>}
-    <form action={createPost} className="card"><Composer /></form>
+    {news && <div className="card"><b>Announcement:</b> {news.body}<Media items={news.media} /></div>}
+    <form action={createPost} className="card"><Composer userId={String(u._id)} /></form>
     <div className="row start" style={{ marginBottom: 12 }}>{[["", "All"], ["following", "Following"], ["saved", "Saved"]].map(([key, label]) =>
       <a key={label} className="cta" style={(feed ?? "") === key ? undefined : { background: "#eee9fc" }} aria-current={(feed ?? "") === key ? "page" : undefined} href={key ? `/?feed=${key}` : "/"}>{label}</a>)}</div>
     {!posts.length && <p className="card">Nothing here yet.</p>}

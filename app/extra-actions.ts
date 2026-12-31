@@ -34,7 +34,7 @@ export async function flag(f: FormData) {
   // A private message can only be reported by the person who received it
   const item = await db.collection(kind).findOne(kind === "messages" ? { _id, to: u._id } : { _id });
   if (item) await db.collection("flags").updateOne({ itemId: _id, reporterId: u._id },
-    { $setOnInsert: { kind, text: item.body ?? `${item.title} ${item.link}`, createdAt: new Date() } }, { upsert: true });
+    { $setOnInsert: { kind, text: item.body ?? `${item.title} ${item.link}`, media: item.media, createdAt: new Date() } }, { upsert: true });
   done();
 }
 export async function resolveFlag(f: FormData) {

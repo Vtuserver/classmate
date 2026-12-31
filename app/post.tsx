@@ -1,3 +1,4 @@
+import { Media } from "@/app/media";
 import type { Document, WithId } from "mongodb";
 import { MoreHorizontal, MessageCircle, Bookmark } from "lucide-react";
 import { Submit, Like } from "./ui";
@@ -23,6 +24,7 @@ export function PostCard({ post: p, userId, canWrite, moderator }: { post: WithI
       {!own && <Report id={id} />}
     </div></details>
     <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+    <Media items={p.media} />
     <div className="row start">
       <Like id={id} count={p.likes.length} liked={has(p.likes)} action={toggleLike} />
       <form action={toggleSave}>{hidden}<button className={has(p.savedBy) ? "like on" : "like"} aria-pressed={has(p.savedBy)} aria-label="Save"><Bookmark size={18} fill={has(p.savedBy) ? "currentColor" : "none"} /></button></form>
