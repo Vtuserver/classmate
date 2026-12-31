@@ -1,23 +1,41 @@
 import Link from "next/link";
-import { MessageCircle, Users, Radio, BookOpen, CheckSquare, Calendar } from "lucide-react";
+import { MessageCircle, Users, Radio, BookOpen, CheckSquare, Calendar, Check, Heart, Mic } from "lucide-react";
 import { getPlans } from "@/lib/plans";
 
-const features = [[Users, "Communities", "Join groups for your course or interests. Ask questions and get answers."], [MessageCircle, "Messages", "Chat privately, send files and record voice notes."],
-  [Radio, "Live sessions", "Study together on video or audio, with a shared drawing board."], [BookOpen, "Library and resources", "Keep your notes and share helpful materials."],
-  [CheckSquare, "Study planner", "Track tasks, deadlines and your study streak."], [Calendar, "Events", "Find and register for academic events."]] as const;
+const features = [[Users, "Communities", "Join groups for your course. Ask questions and get answers.", "#4B19C8"],
+  [MessageCircle, "Messages", "Chat privately, share files and send voice notes.", "#0a7c66"],
+  [Radio, "Live sessions", "Study on video or audio with a shared drawing board.", "#c2255c"],
+  [BookOpen, "Library", "Keep notes, documents and recordings in one place.", "#b25e00"],
+  [CheckSquare, "Study planner", "Track deadlines, tasks and your study streak.", "#1c64c4"],
+  [Calendar, "Events", "Discover and register for academic events.", "#6428E8"]] as const;
+const faqs = [["Is Classmate free?", "Yes. You can post, join communities and chat on the Free plan. Paid plans raise your limits."],
+  ["Do paid plans renew automatically?", "No. You pay once for the period and choose whether to renew."],
+  ["Can I use it on my phone?", "Yes. It works in your phone’s browser, and you can add it to your Home Screen."]];
 
 export async function Landing() {
   const plans = await getPlans().catch(() => []);
-  return <div className="landing">
-    <header className="row"><b className="brand">Classmate</b><div><Link href="/login">Log in</Link> <Link className="cta" href="/register">Sign up</Link></div></header>
-    <section className="card hero big"><h1>Learn. Connect. <span>Grow.</span></h1><p>Your academic community, always. Meet classmates, share knowledge and study together in one place.</p>
-      <Link className="cta" href="/register">Create your free account</Link></section>
-    <h2>Everything you need to study together</h2>
-    <div className="tiles">{features.map(([Icon, title, text]) => <div key={title} className="card"><Icon size={28} color="#6428E8" /><h3>{title}</h3><p>{text}</p></div>)}</div>
-    <h2>Get started in three steps</h2>
-    <div className="tiles">{[["1. Sign up", "Pick your username and add your school."], ["2. Join", "Find communities and follow classmates."], ["3. Study", "Post, chat and go live together."]].map(([t, d]) => <div key={t} className="card"><h3>{t}</h3><p>{d}</p></div>)}</div>
-    {!!plans.length && <><h2>Simple plans</h2><div className="tiles">{plans.map((p) => <div key={p._id} className="card"><h3>{p.name}</h3><b>{p.price ? `₦${p.price.toLocaleString("en-NG")}` : "Free"}</b>{p.months > 0 && <small> for {p.months} month(s)</small>}<p><small>{p.join} live joins a month · {p.uploads} attachments a day</small></p></div>)}</div></>}
-    <section className="card hero"><h2>Your classmates are waiting</h2><Link className="cta" href="/register">Join Classmate</Link></section>
+  return <div className="landing lp">
+    <header><b className="brand">Classmate</b><div className="lp-links"><a href="#features">Features</a><a href="#plans">Plans</a><a href="#faq">FAQ</a></div><Link className="lp-btn ghost" href="/login">Log in</Link></header>
+    <section className="lp-hero">
+      <div><span className="lp-pill">For students, lecturers and researchers</span><h1>Learn. Connect. <span>Grow.</span></h1>
+        <p>Your academic community, always. Meet classmates, share knowledge and study together in one place.</p>
+        <div className="lp-actions"><Link className="lp-btn gold" href="/register">Create your free account</Link><Link className="lp-btn light" href="/login">Log in</Link></div></div>
+      <div className="lp-preview" aria-hidden><div><b>Biochemistry Study Group</b><p>Can someone explain the Krebs cycle simply?</p><small><Heart size={14} /> Like · <MessageCircle size={14} /> Reply</small></div>
+        <div className="mine"><Mic size={16} /> Voice note ▁▃▆▃▅▂ 0:24</div><div><Radio size={16} color="#c2255c" /> <b>Live now:</b> Exam revision</div></div>
+    </section>
+    <section id="features"><h2>Everything you need to study together</h2>
+      <div className="lp-grid">{features.map(([Icon, title, text, color]) => <article key={title} className="lp-card"><span className="lp-icon" style={{ background: color }}><Icon size={22} /></span><h3>{title}</h3><p>{text}</p></article>)}</div></section>
+    <section><h2>Start in three steps</h2>
+      <ol className="lp-grid lp-steps">{[["Sign up", "Pick a username and add your school."], ["Find your people", "Join communities and follow classmates."], ["Study together", "Post, chat and go live."]].map(([t, d], i) => <li key={t} className="lp-card"><em>{i + 1}</em><h3>{t}</h3><p>{d}</p></li>)}</ol></section>
+    {!!plans.length && <section id="plans"><h2>Choose your plan</h2><p className="lp-sub">Start free. Upgrade when you need more.</p>
+      <div className="lp-grid lp-plans">{plans.map((p) => <article key={p._id} className={p._id === "silver" ? "lp-card best" : "lp-card"}>
+        {p._id === "silver" && <span className="lp-ribbon">Recommended</span>}<h3>{p.name}</h3>
+        <p className="lp-price">{p.price ? `₦${p.price.toLocaleString("en-NG")}` : "₦0"}<small>{p.months ? ` / ${p.months === 1 ? "month" : p.months === 12 ? "year" : `${p.months} months`}` : " forever"}</small></p>
+        <ul>{[`${p.join} live joins a month`, `${p.start} live sessions to host a month`, `${p.uploads} attachments a day`, `${p.ai} AI requests a day*`, `Up to ${p.followers.toLocaleString("en-NG")} followers`].map((x) => <li key={x}><Check size={16} />{x}</li>)}</ul>
+        <Link className={p._id === "silver" ? "lp-btn gold" : "lp-btn ghost"} href="/register">{p.price ? `Start with ${p.name}` : "Join free"}</Link></article>)}</div>
+      <p className="lp-sub"><small>Create a free account first, then upgrade inside the app. *AI is available when switched on.</small></p></section>}
+    <section id="faq"><h2>Questions</h2>{faqs.map(([q, a]) => <details key={q} className="lp-card"><summary>{q}</summary><p>{a}</p></details>)}</section>
+    <section className="lp-final"><h2>Your classmates are waiting</h2><div className="lp-actions"><Link className="lp-btn gold" href="/register">Join Classmate</Link><Link className="lp-btn light" href="/login">Log in</Link></div></section>
     <footer><Link href="/about">About</Link> · <Link href="/features">Features</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></footer>
   </div>;
 }

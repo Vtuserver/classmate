@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { useOptimistic, useState } from "react";
-import { Heart, Menu } from "lucide-react";
+import { logout } from "./actions";
+import { Heart, Menu, LogOut } from "lucide-react";
 import { main, more, admin } from "./menu-items";
 
 export function Nav({ isAdmin }: { isAdmin: boolean }) {
@@ -15,6 +16,7 @@ export function Nav({ isAdmin }: { isAdmin: boolean }) {
     {main.map((x) => link(x))}
     {more.map((x) => link(x, "extra"))}
     {isAdmin && <><small className="extra">Admin</small>{admin.map((x) => link(x, "extra"))}</>}
+    <form action={logout} className="extra"><button className="logout"><LogOut size={20} />Log out</button></form>
     {link(["/menu", "More", Menu], "only-mobile")}
   </nav>;
 }
