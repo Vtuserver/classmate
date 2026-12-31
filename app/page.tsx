@@ -1,3 +1,4 @@
+import { Dashboard } from "./dashboard";
 import { Landing } from "./landing";
 import { Media } from "@/app/media";
 import { PostCard } from "@/app/post";
@@ -19,8 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const mates = u.university ? await db.collection("users").find({ university: u.university, _id: { $nin: [u._id, ...mine] }, suspended: { $ne: true } }, { projection: { name: 1 } }).limit(5).toArray() : [];
   const soon = await db.collection("events").find({ end: { $gt: new Date() } }).sort({ start: 1 }).limit(3).toArray();
   return <div className="columns"><div>
-    <div className="card hero"><h1>Welcome to Classmate, {u.name}!</h1>Your academic community, always.<br />
-      <a className="cta" href="/communities">Join a study community</a><a className="cta" href="/resources">Share resources</a></div>
+    <Dashboard user={u as never} />
     {news && <div className="card"><b>Announcement:</b> {news.body}<Media items={news.media} /></div>}
     <form action={createPost} className="card"><Composer userId={String(u._id)} /></form>
     <div className="row start" style={{ marginBottom: 12 }}>{[["", "All"], ["following", "Following"], ["saved", "Saved"]].map(([key, label]) =>
