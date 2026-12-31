@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
-import { Paperclip, Mic, Square } from "lucide-react";
+import { Paperclip, Mic, Square, PenLine } from "lucide-react";
+import { Board } from "./board";
 import type { Item } from "@/lib/media";
 
 export function Attach({ userId }: { userId: string }) {
   const [items, setItems] = useState<Item[]>([]);
   const [status, setStatus] = useState("");
   const [recording, setRecording] = useState(false);
+  const [board, setBoard] = useState(false);
   const input = useRef<HTMLInputElement>(null), recorder = useRef<MediaRecorder | null>(null);
   useEffect(() => {
     const form = input.current?.form, clear = () => { setItems([]); setStatus(""); };
@@ -42,7 +44,9 @@ export function Attach({ userId }: { userId: string }) {
     <label className="like"><Paperclip size={18} /><span>Attach</span><input ref={input} type="file" accept="image/*,video/*,audio/*" hidden
       onChange={(e) => { const file = e.target.files?.[0]; if (file) send(file, file.name); e.target.value = ""; }} /></label>
     <button type="button" className={recording ? "like on" : "like"} onClick={record}>{recording ? <Square size={18} /> : <Mic size={18} />}{recording ? "Stop" : "Voice"}</button>
+    <button type="button" className="like" onClick={() => setBoard(!board)}><PenLine size={18} />Board</button>
     <small role="status">{status}{items.length > 0 && ` ${items.length} attached`}</small>
+    {board && <Board doneLabel="Attach drawing" onDone={(c) => c.toBlob((b) => { if (b) { send(b, "board.png"); setBoard(false); } }, "image/png")} />}
     {items.map((m) => <input key={m.url} type="hidden" name="media" value={JSON.stringify(m)} />)}
     {items.length > 0 && <button type="button" className="link" onClick={() => setItems([])}>Remove</button>}
   </div>;

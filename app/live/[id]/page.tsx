@@ -20,7 +20,7 @@ export default async function Room({ params }: { params: Promise<{ id: string }>
     ...(room.kind === "audio" && { canPublishSources: [TrackSource.MICROPHONE] }) });
   const people = manager ? await new RoomServiceClient(url.replace(/^ws/, "http"), key, secret).listParticipants(id).catch(() => []) : [];
   return <><h1>{room.title}</h1><p><small>Hosted by {room.host}{room.stream && " · only the host broadcasts"}</small></p>
-    <Stage token={await at.toJwt()} url={url} video={room.kind === "video"} />
+    <Stage token={await at.toJwt()} url={url} video={room.kind === "video"} hostId={String(room.hostId)} isHost={host} canShare={room.kind === "video" && (host || !room.stream)} />
     {manager && <div className="card"><details><summary>Manage (refresh to update the list)</summary>
       {people.filter((p) => p.identity !== me).map((p) => <form key={p.identity} action={manageRoom} className="row"><p>{p.name}</p><input type="hidden" name="id" value={id} /><input type="hidden" name="person" value={p.identity} /><button>Remove</button></form>)}</details>
       <form action={manageRoom}><input type="hidden" name="id" value={id} /><button>End session for everyone</button></form></div>}</>;
