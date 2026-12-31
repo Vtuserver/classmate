@@ -1,4 +1,5 @@
 "use server";
+import { savePicture } from "@/lib/picture";
 import { cleanUsername, uniqueUsernames } from "@/lib/username";
 import { readMedia } from "@/lib/media";
 import { notify } from "@/lib/notify";
@@ -77,8 +78,9 @@ export async function comment(f: FormData) {
 }
 export async function createCommunity(f: FormData) {
   const u = await requireUser(), name = text(f, "name", 80);
+  const picture = name ? await savePicture(f.get("picture"), "communities", u._id) : null;
   if (name) await (await mongo()).db.collection("communities").updateOne({ name },
-    { $setOnInsert: { name, description: text(f, "description", 300), rules: text(f, "rules", 500), ownerId: u._id, members: [u._id] } }, { upsert: true });
+    { $setOnInsert: { picture, name, description: text(f, "description", 300), rules: text(f, "rules", 500), ownerId: u._id, members: [u._id] } }, { upsert: true });
   revalidatePath("/communities");
 }
 export async function joinCommunity(f: FormData) {

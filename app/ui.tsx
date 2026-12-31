@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import { useOptimistic, useState } from "react";
 import { logout } from "./actions";
 import { Heart, Menu, LogOut } from "lucide-react";
-import { main, more, admin } from "./menu-items";
+import { main, more, admin, builder } from "./menu-items";
 
 export function Nav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
@@ -16,6 +16,7 @@ export function Nav({ isAdmin }: { isAdmin: boolean }) {
     {main.map((x) => link(x))}
     {more.map((x) => link(x, "extra"))}
     {isAdmin && <><small className="extra">Admin</small>{admin.map((x) => link(x, "extra"))}</>}
+    {link(builder, "extra")}
     <form action={logout} className="extra"><button className="logout"><LogOut size={20} />Log out</button></form>
     {link(["/menu", "More", Menu], "only-mobile")}
   </nav>;

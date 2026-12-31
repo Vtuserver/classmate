@@ -1,3 +1,5 @@
+import { PictureInput } from "@/app/picture-input";
+import { setPicture } from "@/app/picture-actions";
 import { leaveCommunity, editCommunity } from "@/app/extra-actions";
 import { PostCard } from "@/app/post";
 import { Report } from "@/app/report";
@@ -18,13 +20,14 @@ export default async function Community({ params }: { params: Promise<{ id: stri
   const posts = await db.collection("posts").find({ communityId: c._id }).sort({ pinned: -1, createdAt: -1 }).limit(30).toArray();
   const members = await db.collection("users").find({ _id: { $in: c.members } }, { projection: { name: 1 } }).limit(100).toArray();
   return <>
-    <div className="card hero"><h1>{c.name}</h1>{c.description}<br /><small style={{ color: "#fff" }}>{c.members.length} members</small></div>
+    <div className="card hero">{c.picture && <img className="logo" src={c.picture} alt="" />}<h1>{c.name}</h1>{c.description}<br /><small style={{ color: "#fff" }}>{c.members.length} members</small></div>
     {c.rules && <div className="card"><b>Rules</b><p>{c.rules}</p></div>}
     {member ? <form action={createPost} className="card"><input type="hidden" name="communityId" value={id} /><Composer userId={me} /></form>
       : has(c.banned) ? <p className="card">You were removed from this community.</p>
       : <form action={joinCommunity} className="card"><p>Join to post and comment.</p><input type="hidden" name="id" value={id} /><Submit>Join</Submit></form>}
     {!posts.length && <p className="card">No discussions yet. Ask the first question.</p>}
     {posts.map((p) => <PostCard key={String(p._id)} post={p} userId={me} canWrite={member} moderator={moderator} />)}
+    {moderator && <details className="card"><summary>Change picture</summary><form action={setPicture}><input type="hidden" name="id" value={id} /><PictureInput /><Submit>Save picture</Submit></form></details>}
     {moderator && <details className="card"><summary>Edit community</summary><form action={editCommunity}><input type="hidden" name="id" value={id} />
       <textarea name="description" aria-label="Description" maxLength={300} defaultValue={c.description} /><textarea name="rules" aria-label="Rules" maxLength={500} defaultValue={c.rules} /><Submit>Save</Submit></form></details>}
     {member && String(c.ownerId) !== me && <form action={leaveCommunity} style={{ marginBottom: 12 }}><input type="hidden" name="id" value={id} /><Submit>Leave community</Submit></form>}

@@ -1,4 +1,5 @@
 "use server";
+import { savePicture } from "@/lib/picture";
 import { ObjectId } from "mongodb";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -17,7 +18,8 @@ export async function createEvent(f: FormData) {
   const price = Number(f.get("price") || 0);
   if (!Number.isInteger(price) || price < 0 || price > 1_000_000 || (price > 0 && price < 100)) redirect("/events?error=Price must be 0, or from 100 to 1,000,000");
   if (price > 0 && !u.verified && u.role !== "admin") redirect("/events?error=Only verified users can sell tickets. Ask an admin to verify you.");
-  const r = await (await mongo()).db.collection("events").insertOne({ price, title, description: text(f, "description", 1000), category: text(f, "category", 40),
+  const picture = await savePicture(f.get("picture"), "events", u._id);
+  const r = await (await mongo()).db.collection("events").insertOne({ picture, price, title, description: text(f, "description", 1000), category: text(f, "category", 40),
     venue: text(f, "venue", 150), link, start, end, capacity, organiserId: u._id, organiser: u.name, attendees: [] });
   redirect(`/events/${r.insertedId}`);
 }

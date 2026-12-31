@@ -1,7 +1,8 @@
 import { Home, Search, Users, MessageCircle, Calendar, BookOpen, CheckSquare, Bot, User, Sparkles, Settings, Info, Banknote, UserCog, Flag, ShieldAlert, Ticket, Megaphone, Radio } from "lucide-react";
 
 export const main = [["/", "Home", Home], ["/search", "Search", Search], ["/communities", "Communities", Users], ["/messages", "Messages", MessageCircle]] as const;
-export const more = [["/builder", "About Builder", Info], ["/library", "Library", BookOpen], ["/live", "Live", Radio], ["/events", "Events", Calendar], ["/resources", "Resources", BookOpen], ["/study-plan", "Study plan", CheckSquare], ["/classmate-ai", "Classmate AI", Bot],
+export const more = [["/library", "Library", BookOpen], ["/live", "Live", Radio], ["/events", "Events", Calendar], ["/resources", "Resources", BookOpen], ["/study-plan", "Study plan", CheckSquare], ["/classmate-ai", "Classmate AI", Bot],
   ["/profile", "Profile", User], ["/billing", "Plus", Sparkles], ["/settings", "Settings", Settings], ["/about", "About", Info]] as const;
 export const admin = [["/admin/builder", "Edit Builder", User], ["/admin/plans", "Plans", Sparkles], ["/admin/revenue", "Revenue", Banknote], ["/admin/users", "Users", UserCog], ["/admin/reports", "Post reports", Flag],
   ["/admin/flags", "Other reports", ShieldAlert], ["/admin/tickets", "Ticket sales", Ticket], ["/admin/announcements", "Announcements", Megaphone]] as const;
+export const builder = ["/builder", "About Builder", Info] as const;

@@ -37,9 +37,9 @@ export async function Landing() {
         <ul>{[`${p.join} live joins a month`, `${p.start} live sessions to host a month`, `${p.uploads} attachments a day`, `${p.ai} AI requests a day*`, `Up to ${p.followers.toLocaleString("en-NG")} followers`].map((x) => <li key={x}><Check size={16} />{x}</li>)}</ul>
         <Link className={p._id === "silver" ? "lp-btn gold" : "lp-btn ghost"} href="/register">{p.price ? `Start with ${p.name}` : "Join free"}</Link></article>)}</div>
       <p className="lp-sub"><small>Create a free account first, then upgrade inside the app. *AI is available when switched on.</small></p></section>}
-    {builder?.name && <section id="builder"><h2>About the Builder</h2><div className="lp-card"><BuilderCard b={builder} /></div></section>}
     <section id="faq"><h2>Questions</h2>{faqs.map(([q, a]) => <details key={q} className="lp-card"><summary>{q}</summary><p>{a}</p></details>)}</section>
     <section className="lp-final"><h2>Your classmates are waiting</h2><div className="lp-actions"><Link className="lp-btn gold" href="/register">Join Classmate</Link><Link className="lp-btn light" href="/login">Log in</Link></div></section>
+    {builder?.name && <section id="builder"><h2>About the Builder</h2><div className="lp-card"><BuilderCard b={builder} /></div></section>}
     <footer><Link href="/about">About</Link> · <Link href="/builder">Builder</Link> · <Link href="/features">Features</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link></footer>
   </div>;
 }
