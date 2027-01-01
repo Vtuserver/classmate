@@ -3,7 +3,8 @@ import { ObjectId } from "mongodb";
 import { mongo } from "./server";
 import { paymentKeys } from "./keys";
 
-export type Account = { bank: string; number: string; name: string };
+import { findAccounts, shape, type Account } from "./accounts";
+export type { Account };
 export async function createAccount(user: { name: string; email: string }, phone: string): Promise<Account[]> {
   const { PAYMENTPOINT_API_SECRET: secret, PAYMENTPOINT_API_KEY: apiKey, PAYMENTPOINT_BUSINESS_ID: businessId } = await paymentKeys(), codes = process.env.PAYMENTPOINT_BANK_CODES;
   if (!secret || !apiKey || !businessId) throw new Error("PaymentPoint keys are not set");
@@ -11,8 +12,8 @@ export async function createAccount(user: { name: string; email: string }, phone
     headers: { Authorization: `Bearer ${secret}`, "api-key": apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({ email: user.email, name: user.name, phoneNumber: phone, bankCode: (codes || "20946").split(",").map((c) => c.trim()), businessId }) });
   const json = await res.json().catch(() => ({}));
-  const accounts = (json.bankAccounts ?? []).filter((a: any) => a.accountNumber).map((a: any) => ({ bank: String(a.bankName ?? "Bank"), number: String(a.accountNumber), name: String(a.accountName ?? "") }));
-  if (!res.ok || !accounts.length) throw new Error(`${res.status}: ${json.message ?? "no account was returned"}`);
+  const accounts = findAccounts(json);
+  if (!res.ok || !accounts.length) throw new Error(`${res.status}: ${json.message ?? "no account was returned"} | Reply fields: ${shape(json)}`);
   return accounts;
 }
 export const newReference = (prefix: "cm" | "ev") => prefix + randomBytes(12).toString("hex");
