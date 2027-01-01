@@ -3,7 +3,7 @@ import { ObjectId } from "mongodb";
 import { mongo } from "./server";
 import { paymentKeys } from "./keys";
 
-import { findAccounts, shape, type Account } from "./accounts";
+import { findAccounts, type Account } from "./accounts";
 export type { Account };
 export async function createAccount(user: { name: string; email: string }, phone: string): Promise<Account[]> {
   const { PAYMENTPOINT_API_SECRET: secret, PAYMENTPOINT_API_KEY: apiKey, PAYMENTPOINT_BUSINESS_ID: businessId } = await paymentKeys(), codes = process.env.PAYMENTPOINT_BANK_CODES;
@@ -13,7 +13,7 @@ export async function createAccount(user: { name: string; email: string }, phone
     body: JSON.stringify({ email: user.email, name: user.name, phoneNumber: phone, bankCode: (codes || "20946").split(",").map((c) => c.trim()), businessId }) });
   const json = await res.json().catch(() => ({}));
   const accounts = findAccounts(json);
-  if (!res.ok || !accounts.length) throw new Error(`${res.status}: ${json.message ?? "no account was returned"} | Reply fields: ${shape(json)}`);
+  if (!res.ok || !accounts.length) throw new Error(`${res.status}: ${json.message ?? "no account was returned"} | Reason: ${[json.errors ?? []].flat().map((e) => typeof e === "string" ? e : JSON.stringify(e)).join("; ") || "none given"}`);
   return accounts;
 }
 export const newReference = (prefix: "cm" | "ev") => prefix + randomBytes(12).toString("hex");
