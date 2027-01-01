@@ -1,3 +1,4 @@
+import { hiddenCommunities } from "@/lib/paid";
 import { setUsername } from "@/app/profile-actions";
 import { planFor } from "@/lib/plans";
 import { Media } from "@/app/media";
@@ -20,7 +21,7 @@ export default async function Profile({ params, searchParams }: { params: Promis
   const [followers, following, mine, posts] = await Promise.all([
     follows.countDocuments({ followingId: _id }), follows.countDocuments({ followerId: _id }),
     follows.countDocuments({ followerId: me._id, followingId: _id }),
-    db.collection("posts").find({ authorId: _id }).sort({ createdAt: -1 }).limit(10).toArray(),
+    db.collection("posts").find({ authorId: _id, communityId: { $nin: await hiddenCommunities(me as never) } }).sort({ createdAt: -1 }).limit(10).toArray(),
   ]);
   return <>
     <div className="card hero">{p.photo && <img src={p.photo} alt="" width={96} height={96} style={{ borderRadius: "50%", objectFit: "cover" }} />}<h1>{p.name}{p.verified && " ✓"}</h1>{p.username && <p>@{p.username}</p>}{[p.discipline, p.level, p.university].filter(Boolean).join(" · ")}<br /><a href={`/profile/${id}/people`} style={{ color: "#FFC928" }}>{followers} followers · {following} following</a></div>

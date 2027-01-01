@@ -1,3 +1,4 @@
+import { accountSettings } from "./paid";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { ObjectId } from "mongodb";
 import { mongo } from "./server";
@@ -20,7 +21,7 @@ export const newReference = (prefix: "cm" | "ev") => prefix + randomBytes(12).to
 // One open order per user, so a transfer can only be meant for one thing.
 export async function cancelOpenOrders(userId: ObjectId) {
   const { db } = await mongo();
-  await Promise.all(["payments", "event_payments"].map((c) => db.collection(c).updateMany({ userId, status: "pending" }, { $set: { status: "cancelled" } })));
+  await Promise.all(["payments", "event_payments", "sales"].map((c) => db.collection(c).updateMany({ userId, status: "pending" }, { $set: { status: "cancelled" } })));
 }
 export async function validSignature(raw: string, given: string) {
   const key = (await paymentKeys()).PAYMENTPOINT_SECURITY_KEY;
@@ -35,6 +36,7 @@ export async function receive(n: { transaction_id: string; amount_paid: number; 
   const owner = await db.collection<{ _id: string; userId: ObjectId }>("pay_accounts").findOne({ "accounts.number": account });
   const log = db.collection<{ _id: string } & Record<string, unknown>>("payment_webhooks");
   await log.createIndex({ matched: 1 });
+  const settings = await accountSettings();
   try {
     await client.withSession((session) => session.withTransaction(async () => {
       const id = String(n.transaction_id);
@@ -43,10 +45,27 @@ export async function receive(n: { transaction_id: string; amount_paid: number; 
       const query = { userId: owner.userId, amount, status: "pending", createdAt: { $gt: new Date(Date.now() - 48 * 3600000) } };
       const plan = await db.collection("payments").findOne(query, { session });
       const ticket = plan ? null : await db.collection("event_payments").findOne(query, { session });
-      const order = plan ?? ticket;
+      const sale = plan || ticket ? null : await db.collection("sales").findOne(query, { session });
+      const order = plan ?? ticket ?? sale;
       if (!order) return;
       let status = "success";
-      if (plan) {
+      let commission = 0;
+      // Credits a seller's wallet with the sale, less commission
+      const credit = (sellerId: ObjectId, net: number) => db.collection("users").updateOne({ _id: sellerId }, { $inc: { balance: net } }, { session });
+      if (sale?.kind === "account") {
+        await db.collection("users").updateOne({ _id: owner.userId, accountType: { $ne: "principal" } }, { $set: { accountType: sale.type } }, { session });
+      } else if (sale) {
+        const joined = await db.collection("communities").updateOne({ _id: sale.communityId, banned: { $ne: owner.userId } }, { $addToSet: { members: owner.userId } }, { session });
+        if (!joined.matchedCount) status = "refund_due";
+        else {
+          const seller = await db.collection("users").findOne({ _id: sale.sellerId }, { session });
+          const rate = seller?.accountType === "principal" ? settings.principalCommission : settings.professionalCommission;
+          commission = Math.round(sale.amount * rate) / 100;
+          await db.collection<{ _id: string }>("paid_members").updateOne({ _id: `${sale.communityId}:${owner.userId}` }, [{ $set: { communityId: sale.communityId, userId: owner.userId, active: true,
+            expiresAt: { $dateAdd: { startDate: { $max: ["$$NOW", "$expiresAt"] }, unit: "day", amount: sale.days } } } }], { upsert: true, session });
+          await credit(sale.sellerId, sale.amount - commission);
+        }
+      } else if (plan) {
         const tier = plan.tier ?? "bronze";
         await db.collection("users").updateOne({ _id: owner.userId }, [{ $set: { plusTier: tier, plusUntil: { $dateAdd: { unit: "month", amount: plan.months,
           startDate: { $cond: [{ $eq: [{ $ifNull: ["$plusTier", "bronze"] }, tier] }, { $max: ["$$NOW", "$plusUntil"] }, "$$NOW"] } } } } }], { session });
@@ -54,8 +73,9 @@ export async function receive(n: { transaction_id: string; amount_paid: number; 
         const seat = await db.collection("events").updateOne({ _id: order.eventId, attendees: { $ne: owner.userId }, $expr: { $lt: [{ $size: "$attendees" }, "$capacity"] } },
           { $addToSet: { attendees: owner.userId } }, { session });
         if (!seat.modifiedCount) status = "refund_due";
+        else await credit(order.organiserId, order.amount - order.commission);
       }
-      await db.collection(plan ? "payments" : "event_payments").updateOne({ _id: order._id }, { $set: { status, paidAt: new Date(), transactionId: id } }, { session });
+      await db.collection(plan ? "payments" : ticket ? "event_payments" : "sales").updateOne({ _id: order._id }, { $set: { status, paidAt: new Date(), transactionId: id, ...(ticket && { paidOut: status === "success" }), ...(sale && { commission }) } }, { session });
       await log.updateOne({ _id: id }, { $set: { matched: order.reference } }, { session });
     }));
   } catch (e) {

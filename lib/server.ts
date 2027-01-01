@@ -1,3 +1,4 @@
+import { pruneExpired } from "./paid";
 import { applyKeys } from "./keys";
 import { MongoClient, ObjectId, Db } from "mongodb";
 import { SignJWT, jwtVerify } from "jose";
@@ -9,6 +10,7 @@ const g = globalThis as unknown as { m?: Promise<{ client: MongoClient; db: Db }
 export async function mongo() {
   const c = await connect();
   await applyKeys(c.db);
+  await pruneExpired(c.db);
   return c;
 }
 function connect() {

@@ -1,3 +1,4 @@
+import { hiddenCommunities } from "@/lib/paid";
 import { Dashboard } from "./dashboard";
 import { Landing } from "./landing";
 import { Media } from "@/app/media";
@@ -13,7 +14,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const { db } = await mongo();
   const followed = feed === "following" ? (await db.collection("follows").find({ followerId: u._id }).toArray()).map((x) => x.followingId) : [];
   const filter = feed === "saved" ? { savedBy: u._id } : feed === "following" ? { communityId: null, authorId: { $in: followed } } : { communityId: null };
-  const posts = await db.collection("posts").find(filter).sort({ createdAt: -1 }).limit(30).toArray();
+  const posts = await db.collection("posts").find({ $and: [filter, { communityId: { $nin: await hiddenCommunities(u as never) } }] }).sort({ createdAt: -1 }).limit(30).toArray();
   const top = await db.collection("communities").aggregate([{ $addFields: { size: { $size: "$members" } } }, { $sort: { size: -1 } }, { $limit: 5 }]).toArray();
   const news = await db.collection("platform_announcements").findOne({}, { sort: { createdAt: -1 } });
   const mine = (await db.collection("follows").find({ followerId: u._id }).toArray()).map((x) => x.followingId);

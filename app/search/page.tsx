@@ -1,3 +1,4 @@
+import { hiddenCommunities } from "@/lib/paid";
 import { requireUser, mongo } from "@/lib/server";
 import { PostCard } from "@/app/post";
 
@@ -12,7 +13,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<{
     want("people") ? db.collection("users").find({ $or: [{ name: match }, { username: match }, { university: match }, { discipline: match }] },
       { projection: { name: 1, username: 1, university: 1, discipline: 1 } }).limit(10).toArray() : [],
     want("communities") ? db.collection("communities").find({ $or: [{ name: match }, { description: match }] }).limit(10).toArray() : [],
-    want("posts") ? db.collection("posts").find({ body: match }).sort({ createdAt: -1 }).limit(10).toArray() : [],
+    want("posts") ? db.collection("posts").find({ body: match, communityId: { $nin: await hiddenCommunities(u as never) } }).sort({ createdAt: -1 }).limit(10).toArray() : [],
   ]);
   return <>
     <h1>Search</h1>

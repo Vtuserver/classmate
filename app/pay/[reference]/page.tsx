@@ -22,10 +22,10 @@ async function getAccount(f: FormData) {
 export default async function Pay({ params, searchParams }: { params: Promise<{ reference: string }>; searchParams: Promise<{ error?: string }> }) {
   const u = await requireUser(), { reference } = await params, { error } = await searchParams, { db } = await mongo();
   const mine = { reference, userId: u._id };
-  const order = (await db.collection("payments").findOne(mine)) ?? (await db.collection("event_payments").findOne(mine));
+  const order = (await db.collection("payments").findOne(mine)) ?? (await db.collection("event_payments").findOne(mine)) ?? (await db.collection("sales").findOne(mine));
   if (!order) notFound();
   const saved = await db.collection<{ _id: string; accounts: Account[] }>("pay_accounts").findOne({ _id: String(u._id) });
-  if (order.status === "success") return <div className="card"><h1>Payment received</h1><p>Thank you. Your purchase is active.</p><a href={order.eventId ? `/events/${order.eventId}` : "/billing"}>Continue</a></div>;
+  if (order.status === "success") return <div className="card"><h1>Payment received</h1><p>Thank you. Your purchase is active.</p><a href={order.eventId ? `/events/${order.eventId}` : order.communityId ? `/communities/${order.communityId}` : order.kind ? "/account" : "/billing"}>Continue</a></div>;
   if (order.status !== "pending") return <div className="card"><h1>Order {order.status === "refund_due" ? "needs a refund" : "closed"}</h1><p>{order.status === "refund_due" ? "Payment arrived but no seat was left. Contact the administrator." : "Start again from the plans or event page."}</p></div>;
   return <><h1>Pay by bank transfer</h1>{error && <p className="error" role="alert">{error}</p>}
     {!saved ? <form action={getAccount} className="card"><p>Get your personal payment account number. Your name, email and phone number are sent to PaymentPoint.</p>

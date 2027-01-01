@@ -85,7 +85,7 @@ export async function createCommunity(f: FormData) {
 }
 export async function joinCommunity(f: FormData) {
   const u = await requireUser();
-  await (await mongo()).db.collection("communities").updateOne({ _id: new ObjectId(text(f, "id", 24)), banned: { $ne: u._id } }, { $addToSet: { members: u._id } });
+  await (await mongo()).db.collection("communities").updateOne({ _id: new ObjectId(text(f, "id", 24)), banned: { $ne: u._id }, price: { $not: { $gt: 0 } } }, { $addToSet: { members: u._id } });
   revalidatePath("/", "layout");
 }
 
