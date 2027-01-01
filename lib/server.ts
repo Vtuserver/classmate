@@ -1,10 +1,17 @@
+import { applyKeys } from "./keys";
 import { MongoClient, ObjectId, Db } from "mongodb";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 const g = globalThis as unknown as { m?: Promise<{ client: MongoClient; db: Db }> };
-export function mongo() {
+// Every database use also loads any keys the admin has saved.
+export async function mongo() {
+  const c = await connect();
+  await applyKeys(c.db);
+  return c;
+}
+function connect() {
   return (g.m ??= (async () => {
     const client = await new MongoClient(process.env.MONGODB_URI!).connect();
     const db = client.db("classmate");
@@ -45,33 +52,6 @@ export async function requireUser() {
   return (await currentUser()) ?? redirect("/");
 }
 
-export async function paystack(path: string, body?: object) {
-  const res = await fetch("https://api.paystack.co" + path, {
-    method: body ? "POST" : "GET", cache: "no-store", body: body && JSON.stringify(body),
-    headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
-  });
-  const json = await res.json();
-  if (!res.ok || !json.status) throw new Error(json.message || "Paystack request failed");
-  return json.data;
-}
-
-// Grants Plus only after Paystack confirms, and only once per reference.
-export async function settle(reference: string) {
-  const { client, db } = await mongo();
-  const payments = db.collection("payments");
-  const p = await payments.findOne({ reference });
-  if (!p || p.status === "success") return;
-  const tx = await paystack(`/transaction/verify/${encodeURIComponent(reference)}`);
-  if (tx.status === "failed") await payments.updateOne({ reference, status: "pending" }, { $set: { status: "failed" } });
-  if (tx.status !== "success" || tx.amount !== p.amount * 100 || tx.currency !== "NGN") return;
-  await client.withSession((session) => session.withTransaction(async () => {
-    const r = await payments.updateOne({ reference, status: { $ne: "success" } },
-      { $set: { status: "success", paidAt: new Date() } }, { session });
-    if (!r.modifiedCount) return;
-    await db.collection("users").updateOne({ _id: p.userId }, [{ $set: { plusTier: p.tier ?? "bronze", plusUntil: { $dateAdd: { unit: "month", amount: p.months,
-      startDate: { $cond: [{ $eq: [{ $ifNull: ["$plusTier", "bronze"] }, p.tier ?? "bronze"] }, { $max: ["$$NOW", "$plusUntil"] }, "$$NOW"] } } } } }], { session });
-  }));
-}
 
 // Role is read from the database on every call, so removing it takes effect at once.
 export async function requireAdmin() {

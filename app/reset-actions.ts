@@ -16,6 +16,7 @@ async function resets() {
 }
 export async function requestReset(f: FormData) {
   const email = String(f.get("email") ?? "").trim().toLowerCase().slice(0, 200);
+  await mongo();
   const { GMAIL_USER, GMAIL_APP_PASSWORD, APP_URL } = process.env;
   if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !APP_URL) redirect("/forgot-password?message=Password reset is not set up yet.");
   if (!(await allow(`reset-ip:${await clientIp()}`, 20, 60)) || !(await allow(`reset:${email}`, 3, 60)))
