@@ -9,7 +9,7 @@ import { ObjectId } from "mongodb";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { mongo, signIn, requireUser, paystack } from "@/lib/server";
+import { mongo, signIn, requireUser } from "@/lib/server";
 import { allow, clearLimit, clientIp } from "@/lib/limit";
 
 const text = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);

@@ -31,7 +31,7 @@ export default async function Revenue({ searchParams }: { searchParams: Promise<
     <h1>Revenue</h1>
     {error && <p className="error" role="alert">{error}</p>}
     <div className="card stats">{stats.map(([label, value]) => <div key={label}>{label}<b>{value}</b></div>)}
-      <small>Amounts are gross, before Paystack fees and refunds.</small></div>
+      <small>Amounts are gross, before PaymentPoint fees and refunds.</small></div>
     <p><a href="/admin/plans">Edit plan prices and limits</a></p>
     <form action={setCommission} className="card">
       <label>Event commission (%)<input name="percent" type="number" min={0} max={100} step="0.1" defaultValue={commission?.percent ?? 10} required /></label>

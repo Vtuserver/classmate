@@ -1,19 +1,17 @@
 import { PictureInput } from "@/app/picture-input";
 import { setPicture } from "@/app/picture-actions";
 import { buyTicket } from "../pay-actions";
-import { settleTicket } from "@/lib/tickets";
 import { notFound } from "next/navigation";
 import { ObjectId } from "mongodb";
 import { requireUser, mongo } from "@/lib/server";
 import { changeEvent } from "../actions";
 
 export default async function Event({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ reference?: string; error?: string }> }) {
-  const { reference, error } = await searchParams;
+  const { error } = await searchParams;
   const u = await requireUser(), { id } = await params;
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const { db } = await mongo();
-  let problem = error ? "Payment could not start. You have not been charged." : "";
-  if (reference) await settleTicket(reference).catch(() => { problem = "Payment not yet verified. Refresh before paying again."; });
+  const problem = error ? "Payment could not start. You have not been charged." : "";
   const paid = await db.collection("event_payments").findOne({ eventId: new ObjectId(id), userId: u._id, status: { $in: ["success", "refund_due"] } }, { sort: { createdAt: -1 } });
   const e = await db.collection("events").findOne({ _id: new ObjectId(id) });
   if (!e) notFound();

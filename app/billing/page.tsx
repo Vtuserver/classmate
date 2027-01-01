@@ -1,15 +1,11 @@
-import { requireUser, mongo, settle } from "@/lib/server";
+import { requireUser, mongo } from "@/lib/server";
 import { getPlans, activeTier } from "@/lib/plans";
 import { upgrade } from "./actions";
 import { Submit } from "@/app/ui";
 
 export default async function Billing({ searchParams }: { searchParams: Promise<{ reference?: string; error?: string }> }) {
-  let u = await requireUser();
-  let { reference, error } = await searchParams;
-  if (reference) {
-    try { await settle(reference); u = await requireUser(); }
-    catch { error = "We could not verify the payment yet. Refresh before paying again."; }
-  }
+  const u = await requireUser();
+  const { error } = await searchParams;
   const plans = await getPlans(), current = activeTier(u as never);
   const history = await (await mongo()).db.collection("payments").find({ userId: u._id }).sort({ createdAt: -1 }).limit(20).toArray();
   return <><h1>Plans</h1>
