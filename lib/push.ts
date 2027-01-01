@@ -1,8 +1,10 @@
+import { emailNotice } from "./email";
 import webpush from "web-push";
 import { ObjectId } from "mongodb";
 import { mongo } from "./server";
 
 export async function push(userId: ObjectId, text: string, link: string) {
+  await emailNotice(userId, text, link);
   const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
   if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) return;
   try {

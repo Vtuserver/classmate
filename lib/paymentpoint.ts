@@ -1,3 +1,4 @@
+import { alertUser } from "./alert";
 import { accountSettings } from "./paid";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { ObjectId } from "mongodb";
@@ -37,6 +38,7 @@ export async function receive(n: { transaction_id: string; amount_paid: number; 
   const log = db.collection<{ _id: string } & Record<string, unknown>>("payment_webhooks");
   await log.createIndex({ matched: 1 });
   const settings = await accountSettings();
+  let done: { text: string; link: string } | null = null;
   try {
     await client.withSession((session) => session.withTransaction(async () => {
       const id = String(n.transaction_id);
@@ -77,8 +79,12 @@ export async function receive(n: { transaction_id: string; amount_paid: number; 
       }
       await db.collection(plan ? "payments" : ticket ? "event_payments" : "sales").updateOne({ _id: order._id }, { $set: { status, paidAt: new Date(), transactionId: id, ...(ticket && { paidOut: status === "success" }), ...(sale && { commission }) } }, { session });
       await log.updateOne({ _id: id }, { $set: { matched: order.reference } }, { session });
+      done = { text: status === "success" ? `Payment of ₦${amount} received` : `Payment of ₦${amount} received, but a refund is needed`, link: `/pay/${order.reference}` };
     }));
   } catch (e) {
     if ((e as { code?: number }).code !== 11000) throw e; // already processed
+    done = null;
   }
+  const note = done as { text: string; link: string } | null;
+  if (owner && note) await alertUser(owner.userId, note.text, note.link);
 }

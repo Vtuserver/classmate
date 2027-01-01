@@ -1,4 +1,5 @@
 "use server";
+import { alertUser } from "@/lib/alert";
 import bcrypt from "bcryptjs";
 import { ObjectId } from "mongodb";
 import { redirect } from "next/navigation";
@@ -60,10 +61,13 @@ export async function decide(f: FormData) {
   await requireAdmin();
   const id = text(f, "id"), status = f.get("act") === "paid" ? "paid" : "rejected";
   const { client, db } = await mongo();
+  let seller: ObjectId | null = null;
   await client.withSession((session) => session.withTransaction(async () => {
     const w = await db.collection("withdrawals").findOneAndUpdate({ _id: new ObjectId(id), status: "pending" }, { $set: { status, decidedAt: new Date() } }, { session });
     if (w && status === "rejected") await db.collection("users").updateOne({ _id: w.userId }, { $inc: { balance: w.amount } }, { session });
+    seller = w?.userId ?? null;
   }));
+  if (seller) await alertUser(seller, status === "paid" ? "Your withdrawal has been paid" : "Your withdrawal was rejected and returned to your balance", "/account");
   revalidatePath("/admin/accounts");
 }
 export async function saveAccountSettings(f: FormData) {
