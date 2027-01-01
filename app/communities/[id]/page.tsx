@@ -21,6 +21,7 @@ export default async function Community({ params }: { params: Promise<{ id: stri
   const member = has(c.members), moderator = u.role === "admin" || String(c.ownerId) === me;
   const locked = c.price > 0 && !member && !moderator;
   const posts = locked ? [] : await db.collection("posts").find({ communityId: c._id }).sort({ pinned: -1, createdAt: -1 }).limit(30).toArray();
+  const events = locked ? [] : await db.collection("events").find({ communityId: c._id, end: { $gt: new Date() } }).sort({ start: 1 }).limit(10).toArray();
   const paid = await db.collection<{ _id: string; expiresAt: Date }>("paid_members").findOne({ _id: `${id}:${me}` });
   const members = await db.collection("users").find({ _id: { $in: c.members } }, { projection: { name: 1 } }).limit(100).toArray();
   return <>
@@ -33,6 +34,8 @@ export default async function Community({ params }: { params: Promise<{ id: stri
     {member && c.price > 0 && paid && <form action={joinPaid} className="card"><p>Your membership ends {paid.expiresAt.toDateString()}.</p><input type="hidden" name="id" value={id} /><Submit>Renew: ₦{c.price.toLocaleString("en-NG")}</Submit></form>}
     {String(c.ownerId) === me && canCharge(u as never) && <details className="card"><summary>Membership fee</summary><form action={setMembershipFee}><input type="hidden" name="id" value={id} />
       <label>Fee in ₦ (0 for free)<input name="price" type="number" min={0} defaultValue={c.price ?? 0} required /></label><label>Lasts (days)<input name="days" type="number" min={1} max={730} defaultValue={c.days ?? 30} required /></label><Submit>Save fee</Submit></form></details>}
+    {events.length > 0 && <div className="card"><b>Members’ events</b>{events.map((e) => <p key={String(e._id)}><a href={`/events/${e._id}`}>{e.title}</a> · {e.start.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</p>)}</div>}
+    {String(c.ownerId) === me && canCharge(u as never) && <p><a href="/events">Create a members-only event</a></p>}
     {!locked && !posts.length && <p className="card">No discussions yet. Ask the first question.</p>}
     {posts.map((p) => <PostCard key={String(p._id)} post={p} userId={me} canWrite={member} moderator={moderator} />)}
     {moderator && <details className="card"><summary>Change picture</summary><form action={setPicture}><input type="hidden" name="id" value={id} /><PictureInput /><Submit>Save picture</Submit></form></details>}

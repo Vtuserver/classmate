@@ -1,3 +1,4 @@
+import { setAccountType } from "@/app/pro-actions";
 import { requireAdmin, mongo } from "@/lib/server";
 import { manageUser } from "../user-actions";
 
@@ -18,6 +19,8 @@ export default async function Users({ searchParams }: { searchParams: Promise<{ 
     {!users.length && <p className="card">No users found.</p>}
     {users.map((x) => <div key={String(x._id)} className="card">
       <b><a href={`/profile/${x._id}`}>{x.name}</a></b>{x.verified && " ✓ Verified"}{x.suspended && " · Suspended"}{x.role === "admin" && " · Admin"}<br /><small>{x.email}</small>
+      <form action={setAccountType} className="row start"><input type="hidden" name="id" value={String(x._id)} />
+        <select name="type" aria-label="Account type" defaultValue={x.accountType ?? "normal"} key={x.accountType ?? "normal"}><option value="normal">Normal</option><option value="professional">Professional</option><option value="principal">Principal</option></select><button>Set account type</button></form>
       {x.role !== "admin" && <div className="row start">
         <form action={manageUser}><input type="hidden" name="id" value={String(x._id)} />
           <button name="act" value={x.verified ? "unverify" : "verify"}>{x.verified ? "Remove verification" : "Verify"}</button></form>

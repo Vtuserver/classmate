@@ -1,3 +1,4 @@
+import { eventFilter, canSeeEvent } from "@/lib/event-access";
 import { hiddenCommunities } from "@/lib/paid";
 import { Dashboard } from "./dashboard";
 import { Landing } from "./landing";
@@ -19,7 +20,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   const news = await db.collection("platform_announcements").findOne({}, { sort: { createdAt: -1 } });
   const mine = (await db.collection("follows").find({ followerId: u._id }).toArray()).map((x) => x.followingId);
   const mates = u.university ? await db.collection("users").find({ university: u.university, _id: { $nin: [u._id, ...mine] }, suspended: { $ne: true } }, { projection: { name: 1 } }).limit(5).toArray() : [];
-  const soon = await db.collection("events").find({ end: { $gt: new Date() } }).sort({ start: 1 }).limit(3).toArray();
+  const soon = await db.collection("events").find({ end: { $gt: new Date() }, ...(await eventFilter(u as never)) }).sort({ start: 1 }).limit(3).toArray();
   return <div className="columns"><div>
     <Dashboard user={u as never} />
     {news && <div className="card"><b>Announcement:</b> {news.body}<Media items={news.media} /></div>}

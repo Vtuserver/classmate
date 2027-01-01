@@ -1,12 +1,15 @@
+import { eventFilter, canSeeEvent } from "@/lib/event-access";
+import { canCharge } from "@/lib/paid";
 import { PictureInput } from "@/app/picture-input";
 import { requireUser, mongo } from "@/lib/server";
 import { createEvent } from "./actions";
 import { Submit } from "@/app/ui";
 
 export default async function Events({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  await requireUser();
+  const u = await requireUser();
+  const owned = canCharge(u as never) ? await (await mongo()).db.collection("communities").find({ ownerId: u._id }, { projection: { name: 1 } }).toArray() : [];
   const { error } = await searchParams;
-  const events = await (await mongo()).db.collection("events").find({ end: { $gt: new Date() } }).sort({ start: 1 }).limit(50).toArray();
+  const events = await (await mongo()).db.collection("events").find({ end: { $gt: new Date() }, ...(await eventFilter(u as never)) }).sort({ start: 1 }).limit(50).toArray();
   return <>
     <h1>Events</h1>
     {error && <p className="error" role="alert">{error}</p>}
@@ -19,7 +22,8 @@ export default async function Events({ searchParams }: { searchParams: Promise<{
       <input name="venue" aria-label="Venue" placeholder="Venue, or Online" maxLength={150} />
       <input name="link" type="url" aria-label="Meeting link" placeholder="Meeting link (optional)" maxLength={300} />
       <label>Maximum participants<input name="capacity" type="number" min={1} max={10000} defaultValue={100} required /></label>
-      <label>Ticket price in ₦ (0 for free; verified users only)<input name="price" type="number" min={0} max={1000000} defaultValue={0} /></label>
+      <label>Ticket price in ₦ (0 for free; verified, Professional or Principal users)<input name="price" type="number" min={0} max={1000000} defaultValue={0} /></label>
+      {owned.length > 0 && <label>Who can attend<select name="communityId"><option value="">Everyone</option>{owned.map((c) => <option key={String(c._id)} value={String(c._id)}>Members of {c.name} only</option>)}</select></label>}
       <PictureInput /><Submit>Create event</Submit></form></details>
     {!events.length && <p className="card">No upcoming events.</p>}
     {events.map((e) => <div key={String(e._id)} className="card row start"><div className="date"><b>{e.start.toLocaleDateString("en-NG", { day: "numeric", timeZone: "Africa/Lagos" })}</b>{e.start.toLocaleDateString("en-NG", { month: "short", timeZone: "Africa/Lagos" })}</div>
