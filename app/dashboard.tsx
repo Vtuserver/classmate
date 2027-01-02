@@ -1,10 +1,11 @@
+import { FileCheck2 } from "lucide-react";
 import { GraduationCap, Lightbulb, FlaskConical, Pencil, BookOpenText, School } from "lucide-react";
 import Link from "next/link";
 import type { ObjectId } from "mongodb";
 import { Users, Radio, BookOpen, CheckSquare, Calendar, MessageCircle, Library, Wallet } from "lucide-react";
 import { mongo } from "@/lib/server";
 
-const actions = [["/communities", "Classrooms", School, "#4B19C8"], ["/live", "Go live", Radio, "#c2255c"], ["/messages", "Chats", MessageCircle, "#0a7c66"], ["/resources", "Resources", BookOpen, "#b25e00"],
+const actions = [["/cbt", "CBT", FileCheck2, "#0b6b8a"], ["/communities", "Classrooms", School, "#4B19C8"], ["/live", "Go live", Radio, "#c2255c"], ["/messages", "Chats", MessageCircle, "#0a7c66"], ["/resources", "Resources", BookOpen, "#b25e00"],
   ["/library", "Library", Library, "#1c64c4"], ["/events", "Events", Calendar, "#6428E8"], ["/study-plan", "Study plan", CheckSquare, "#3b6d11"]  , ["/account", "Earnings", Wallet, "#8a6100"]] as const;
 
 export async function Dashboard({ user }: { user: { _id: ObjectId; name: string; balance?: number; accountType?: string } }) {
