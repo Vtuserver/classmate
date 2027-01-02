@@ -1,3 +1,4 @@
+import { Bot, FileCheck2 } from "lucide-react";
 import { GraduationCap, Lightbulb, FlaskConical, Pencil, BookOpenText } from "lucide-react";
 import Link from "next/link";
 import { MessageCircle, Users, Radio, BookOpen, CheckSquare, Calendar, Check, Heart, Mic } from "lucide-react";
@@ -5,7 +6,9 @@ import { getBuilder } from "@/lib/builder";
 import { BuilderCard } from "./builder-card";
 import { getPlans } from "@/lib/plans";
 
-const features = [[Users, "Classrooms", "Join groups for your course. Ask questions and get answers.", "#4B19C8"],
+const features = [[Bot, "Classmate AI", "Get explanations, summaries, revision questions and flashcards.", "#7a1fa2"],
+  [FileCheck2, "CBT", "Set and take timed tests with automatic and manual marking.", "#0b6b8a"],
+  [Users, "Classrooms", "Join groups for your course. Ask questions and get answers.", "#4B19C8"],
   [MessageCircle, "Chats", "Chat privately, share files and send voice notes.", "#0a7c66"],
   [Radio, "Live sessions", "Study on video or audio with a shared drawing board.", "#c2255c"],
   [BookOpen, "Library", "Keep notes, documents and recordings in one place.", "#b25e00"],

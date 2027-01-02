@@ -5,8 +5,12 @@ import { Calculator } from "./calculator";
 import type { Answer } from "@/lib/cbt";
 
 type Q = { type: string; text: string; marks: number; options: string[] };
-export function Exam({ attempt, questions, saved, left, strict, calculator }: { attempt: string; questions: Q[]; saved: Answer[]; left: number | null; strict: boolean; calculator: boolean }) {
-  const [answers, setAnswers] = useState<Answer[]>(saved), [seconds, setSeconds] = useState(left), [showCalc, setCalc] = useState(false), [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [cancelled, setCancelled] = useState(false);
+const kinds: Record<string, string> = { SBA: "Single best answer", MCQ: "Select all that apply", SHORT: "Short answer", THEORY: "Theory" };
+export type ExamProps = { attempt: string; questions: Q[]; saved: Answer[]; left: number | null; strict: boolean; calculator: boolean };
+
+export function Exam({ attempt, questions, saved, left, strict, calculator }: ExamProps) {
+  const [answers, setAnswers] = useState<Answer[]>(saved), [seconds, setSeconds] = useState(left), [at, setAt] = useState(0), [flags, setFlags] = useState<number[]>([]);
+  const [showCalc, setCalc] = useState(false), [confirm, setConfirm] = useState(false), [busy, setBusy] = useState(false), [cancelled, setCancelled] = useState(false);
   const latest = useRef(answers), done = useRef(false);
   latest.current = answers;
   const submit = async () => { if (done.current) return; done.current = true; setBusy(true); try { await submitCbt(attempt, latest.current); } catch { done.current = false; setBusy(false); } };
@@ -17,30 +21,39 @@ export function Exam({ attempt, questions, saved, left, strict, calculator }: { 
     const cancel = () => { if (done.current) return; done.current = true; navigator.sendBeacon("/api/cbt", attempt); setCancelled(true); };
     const hidden = () => { if (document.hidden) cancel(); };
     const blurred = () => setTimeout(() => { if (!document.hasFocus()) cancel(); }, 500);
-    const key = `cbt-${attempt}`;
     if (strict) {
       // Coming back after a reload also counts as leaving
-      try { if (sessionStorage.getItem(key)) cancel(); sessionStorage.setItem(key, "1"); } catch {}
+      try { if (sessionStorage.getItem(`cbt-${attempt}`)) cancel(); sessionStorage.setItem(`cbt-${attempt}`, "1"); } catch {}
       document.addEventListener("visibilitychange", hidden); window.addEventListener("blur", blurred); window.addEventListener("pagehide", cancel);
     }
     return () => {
       clearInterval(tick); clearInterval(save);
       document.removeEventListener("visibilitychange", hidden); window.removeEventListener("blur", blurred); window.removeEventListener("pagehide", cancel);
-      if (strict && location.pathname.indexOf("/cbt/") !== 0) cancel();
+      if (strict && !location.pathname.startsWith("/cbt/")) cancel();
     };
   }, []);
-  const set = (i: number, v: Answer) => setAnswers((list) => Array.from({ length: questions.length }, (_, j) => (j === i ? v : list[j] ?? null)));
-  if (cancelled) return <div className="card error" role="alert"><h2>Attempt cancelled</h2><p>You left the CBT screen.</p><a href="/cbt">Back to CBT</a></div>;
+  const set = (v: Answer) => setAnswers((list) => Array.from({ length: questions.length }, (_, j) => (j === at ? v : list[j] ?? null)));
+  const done_ = (i: number) => { const a = answers[i]; return Array.isArray(a) ? a.length > 0 : !!a?.trim(); };
+  const count = questions.filter((_, i) => done_(i)).length, q = questions[at], a = answers[at], picked = Array.isArray(a) ? a : [];
+  if (cancelled) return <div className="card cbt-end" role="alert"><span>⛔</span><h2>Attempt cancelled</h2><p>You left the CBT screen.</p><a className="cta" href="/cbt">Back to CBT</a></div>;
   return <div className="exam">
-    <div className="card exam-bar"><b>{seconds === null ? "No time limit" : `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</b>
-      {calculator && <button type="button" onClick={() => setCalc(!showCalc)}>Calculator</button>}</div>
+    <div className="exam-bar"><div className="row"><b className={seconds !== null && seconds <= 60 ? "clock low" : "clock"}>{seconds === null ? "Untimed" : `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</b>
+      <span>{count}/{questions.length} answered</span>{calculator && <button type="button" className="like" aria-expanded={showCalc} onClick={() => setCalc(!showCalc)}>🧮 Calculator</button>}</div>
+      <progress value={count} max={questions.length} /></div>
     {showCalc && <Calculator />}
-    {questions.map((q, i) => { const a = answers[i]; const picked = Array.isArray(a) ? a : []; return <fieldset key={i} className="card"><legend>Question {i + 1} · {q.marks} mark(s)</legend>
-      <p style={{ whiteSpace: "pre-wrap" }}>{q.text}</p>{q.type === "MCQ" && <small>Choose all that are correct.</small>}
-      {q.options.map((o, n) => <label key={n} className="option"><input type={q.type === "SBA" ? "radio" : "checkbox"} name={`q${i}`} checked={picked.includes(n)}
-        onChange={(e) => set(i, q.type === "SBA" ? [n] : e.target.checked ? [...picked, n] : picked.filter((x) => x !== n))} />{String.fromCharCode(65 + n)}. {o}</label>)}
-      {!q.options.length && <textarea aria-label={`Answer ${i + 1}`} rows={q.type === "THEORY" ? 7 : 1} maxLength={5000} value={typeof a === "string" ? a : ""} onChange={(e) => set(i, e.target.value)} />}</fieldset>; })}
-    {confirm ? <div className="card"><p>Submit your answers? You can’t change them afterwards.</p><button type="button" disabled={busy} onClick={submit}>{busy ? "Submitting…" : "Yes, submit"}</button> <button type="button" className="like" onClick={() => setConfirm(false)}>Keep working</button></div>
-      : <button type="button" onClick={() => setConfirm(true)}>Submit</button>}
+    <fieldset className="card question" key={at}><legend className="sr">Question {at + 1}</legend>
+      <div className="row"><span className="tag">Question {at + 1} of {questions.length}</span><small>{kinds[q.type]} · {q.marks} mark(s)</small></div>
+      <p className="prompt">{q.text}</p>
+      {q.options.map((o, n) => <label key={n} className={picked.includes(n) ? "choice on" : "choice"}><input type={q.type === "SBA" ? "radio" : "checkbox"} name={`q${at}`} checked={picked.includes(n)}
+        onChange={(e) => set(q.type === "SBA" ? [n] : e.target.checked ? [...picked, n] : picked.filter((x) => x !== n))} /><em>{String.fromCharCode(65 + n)}</em>{o}</label>)}
+      {!q.options.length && <textarea aria-label="Your answer" placeholder="Type your answer" rows={q.type === "THEORY" ? 9 : 2} maxLength={5000} value={typeof a === "string" ? a : ""} onChange={(e) => set(e.target.value)} />}
+      <button type="button" className="link" onClick={() => setFlags((f) => f.includes(at) ? f.filter((x) => x !== at) : [...f, at])}>{flags.includes(at) ? "🚩 Remove flag" : "🏳️ Flag for review"}</button></fieldset>
+    <div className="row"><button type="button" className="like" disabled={at === 0} onClick={() => setAt(at - 1)}>← Previous</button>
+      {at < questions.length - 1 ? <button type="button" onClick={() => setAt(at + 1)}>Next →</button> : <button type="button" onClick={() => setConfirm(true)}>Finish</button>}</div>
+    <div className="card"><div className="navigator">{questions.map((_, i) => <button key={i} type="button" aria-label={`Question ${i + 1}`} aria-current={i === at}
+      className={`${done_(i) ? "done" : ""} ${flags.includes(i) ? "flag" : ""}`} onClick={() => setAt(i)}>{i + 1}</button>)}</div>
+      {confirm ? <><p>Submit now? {questions.length - count} unanswered, {flags.length} flagged. You can’t change answers afterwards.</p>
+        <button type="button" disabled={busy} onClick={submit}>{busy ? "Submitting…" : "Yes, submit"}</button> <button type="button" className="like" onClick={() => setConfirm(false)}>Keep working</button></>
+        : <button type="button" onClick={() => setConfirm(true)}>Submit exam</button>}</div>
   </div>;
 }

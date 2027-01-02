@@ -1,4 +1,5 @@
 "use server";
+import { del } from "@vercel/blob";
 import { ObjectId } from "mongodb";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -21,8 +22,9 @@ export async function createCbt(_: string, f: FormData) {
   if (!title || !questions.length || questions.length > 200) return "Add a title and 1 to 200 questions.";
   if (!Number.isInteger(duration) || duration < 0 || duration > 600 || !Number.isInteger(attempts) || attempts < 1 || attempts > 20) return "Check the duration and attempts.";
   if (opens && closes && closes <= opens) return "The closing time must be after the opening time.";
+  if (f.get("record") && f.get("anonymous")) return "Video recording shows faces, so it can’t be combined with anonymous marking.";
   const r = await db.collection("cbts").insertOne({ title, questions, duration, attempts, opens, closes, communityId: group ? new ObjectId(group) : null, ownerId: u._id, owner: u.name, idLabel: text(f, "idLabel", 40), anonymous: !!(text(f, "idLabel") && f.get("anonymous")),
-    calculator: !!f.get("calculator"), strict: !!f.get("strict"), showResults: !!f.get("showResults"), createdAt: new Date() });
+    record: !!f.get("record"), calculator: !!f.get("calculator"), strict: !!f.get("strict"), showResults: !!f.get("showResults"), createdAt: new Date() });
   redirect(`/cbt/${r.insertedId}`);
 }
 export async function startCbt(f: FormData) {
@@ -44,6 +46,7 @@ export async function startCbt(f: FormData) {
       await claims.insertOne({ _id: claim, cbtId: cbt._id, userId: u._id }).catch(() => {});
       if (String((await claims.findOne({ _id: claim }))?.userId) !== String(u._id)) redirect(`/cbt/${id}?error=That identifier is already used by someone else. Check it or contact the setter.`);
     }
+    if (cbt.record && !f.get("consent")) redirect(`/cbt/${id}?error=You must agree to be recorded to take this CBT.`);
     // The unique index stops a double tap from using two attempts
     await col.insertOne({ identifier, cbtId: cbt._id, userId: u._id, name: u.name, n: (mine[0]?.n ?? 0) + 1, status: "open", answers: [], startedAt: now, deadline }).catch(() => {});
   }
@@ -66,14 +69,21 @@ export async function submitCbt(id: string, answers: Answer[]) {
   if (a) await finish(a, late(a.deadline) ? a.answers : tidy(answers));
   revalidatePath("/cbt", "layout");
 }
+// Deletes recordings when their attempt or CBT is removed.
+async function dropVideos(filter: object) {
+  const col = (await mongo()).db.collection("cbt_videos"), list = await col.find(filter).toArray();
+  if (list.length) await del(list.map((v) => v.url)).catch((e) => console.error("Video delete failed", e));
+  await col.deleteMany(filter);
+}
 export async function manage(f: FormData) {
   const u = await requireUser(), id = text(f, "id"), act = text(f, "act"), { db } = await mongo();
   const cbt = await db.collection("cbts").findOne({ _id: oid(id), ownerId: u._id });
   if (!cbt) return;
-  if (act === "delete") { await db.collection("cbts").deleteOne({ _id: cbt._id }); await db.collection("cbt_attempts").deleteMany({ cbtId: cbt._id }); await db.collection("cbt_ids").deleteMany({ cbtId: cbt._id }); redirect("/cbt"); }
+  if (act === "delete") { await dropVideos({ cbtId: cbt._id }); await db.collection("cbts").deleteOne({ _id: cbt._id }); await db.collection("cbt_attempts").deleteMany({ cbtId: cbt._id }); await db.collection("cbt_ids").deleteMany({ cbtId: cbt._id }); redirect("/cbt"); }
   const key = { _id: oid(text(f, "attempt")), cbtId: cbt._id };
   if (act === "reset") {
     const gone = await db.collection("cbt_attempts").findOneAndDelete(key);
+    if (gone) await dropVideos({ attemptId: gone._id });
     // With no attempts left, free the identifier so a typing mistake can be corrected
     if (gone && !(await db.collection("cbt_attempts").findOne({ cbtId: cbt._id, userId: gone.userId }))) await db.collection("cbt_ids").deleteMany({ cbtId: cbt._id, userId: gone.userId });
   }

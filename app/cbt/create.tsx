@@ -16,7 +16,7 @@ export function CreateCbt({ classrooms }: { classrooms: { id: string; name: stri
     <label>Duration in minutes (optional)<input name="duration" type="number" min={0} max={600} /></label>
     <label>Opens (optional, Nigeria time)<input name="opens" type="datetime-local" /></label><label>Closes (optional)<input name="closes" type="datetime-local" /></label>
     <label>Attempts allowed<input name="attempts" type="number" min={1} max={20} defaultValue={1} /></label>
-    {[["calculator", "Allow calculator"], ["strict", "Cancel the attempt if the participant leaves the screen"], ["showResults", "Show participants their score after submitting"]].map(([n, l]) =>
+    {[["record", "🎥 Compulsory camera and microphone recording"], ["calculator", "Allow calculator"], ["strict", "Cancel the attempt if the participant leaves the screen"], ["showResults", "Show participants their score after submitting"]].map(([n, l]) =>
       <label key={n} className="option"><input type="checkbox" name={n} />{l}</label>)}
     {error && <p className="error" role="alert">{error}</p>}<button disabled={busy}>{busy ? "Saving…" : "Create CBT"}</button></form></details>;
 }
