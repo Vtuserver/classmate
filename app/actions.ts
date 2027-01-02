@@ -42,6 +42,7 @@ export async function login(f: FormData) {
   if (!u || !(await bcrypt.compare(String(f.get("password")), u.password))) redirect("/login?error=Wrong email, username or password");
   if (u.suspended) redirect("/login?error=This account is suspended. Contact the administrator.");
   await clearLimit(pair);
+  await db.collection("users").updateOne({ _id: u._id }, { $unset: { popupSeen: "" } });
   await signIn(u._id.toString());
   redirect("/");
 }
@@ -92,7 +93,7 @@ export async function joinCommunity(f: FormData) {
 async function isMember(communityId: string, userId: ObjectId) {
   return !!(await (await mongo()).db.collection("communities").findOne({ _id: new ObjectId(communityId), members: userId }));
 }
-// Only the community owner or a platform admin may moderate.
+// Only the classroom owner or a platform admin may moderate.
 async function moderated(communityId: ObjectId) {
   const u = await requireUser();
   const c = await (await mongo()).db.collection("communities").findOne({ _id: communityId });

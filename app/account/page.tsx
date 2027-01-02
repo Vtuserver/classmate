@@ -14,7 +14,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     <p className="card">Account type: <b style={{ textTransform: "capitalize" }}>{type}</b></p>
     {(["professional", "principal"] as const).filter((t) => type !== "principal" && t !== type).map((t) => <form key={t} action={upgradeAccount} className="card">
       <h2 style={{ textTransform: "capitalize" }}>{t}: {naira(s[`${t}Fee`])} once</h2>
-      <p>{t === "principal" ? "The highest level. " : ""}Charge for your communities. Platform commission: {s[`${t}Commission`]}%.</p>
+      <p>{t === "principal" ? "The highest level. " : ""}Charge for your classrooms. Platform commission: {s[`${t}Commission`]}%.</p>
       <input type="hidden" name="type" value={t} /><Submit>Upgrade to {t}</Submit></form>)}
     {(canCharge(u as never) || u.balance > 0 || sales.length > 0) && <>
       <div className="card hero"><p>Available balance</p><h1>{naira(u.balance ?? 0)}</h1></div>

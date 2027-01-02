@@ -83,7 +83,8 @@ export async function setAccountType(f: FormData) {
   const admin = await requireAdmin(), id = text(f, "id"), type = text(f, "type");
   if (!ObjectId.isValid(id) || !["normal", "professional", "principal"].includes(type)) return;
   const { db } = await mongo();
-  await db.collection("users").updateOne({ _id: new ObjectId(id) }, { $set: { accountType: type } });
+  // Appointed admins cannot change the main admin
+  await db.collection("users").updateOne({ _id: new ObjectId(id), ...(admin.madeBy && { $or: [{ role: { $ne: "admin" } }, { madeBy: { $exists: true } }] }) }, { $set: { accountType: type } });
   await db.collection("admin_audit_logs").insertOne({ adminId: admin._id, userId: new ObjectId(id), accountType: type, createdAt: new Date() });
   revalidatePath("/", "layout");
 }

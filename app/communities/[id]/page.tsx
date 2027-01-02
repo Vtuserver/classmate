@@ -11,7 +11,7 @@ import { requireUser, mongo } from "@/lib/server";
 import { Submit, Composer, Like } from "@/app/ui";
 import { createPost, comment, toggleLike, joinCommunity, deletePost, removeMember } from "@/app/actions";
 
-export default async function Community({ params }: { params: Promise<{ id: string }> }) {
+export default async function Classroom({ params }: { params: Promise<{ id: string }> }) {
   const u = await requireUser(), { id } = await params;
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const { db } = await mongo();
@@ -28,8 +28,8 @@ export default async function Community({ params }: { params: Promise<{ id: stri
     <div className="card hero">{c.picture && <img className="logo" src={c.picture} alt="" />}<h1>{c.name}</h1>{c.description}<br /><small style={{ color: "#fff" }}>{c.members.length} members</small></div>
     {c.rules && <div className="card"><b>Rules</b><p>{c.rules}</p></div>}
     {member ? <form action={createPost} className="card"><input type="hidden" name="communityId" value={id} /><Composer userId={me} /></form>
-      : has(c.banned) ? <p className="card">You were removed from this community.</p>
-      : c.price > 0 ? <form action={joinPaid} className="card"><p>Paid community: ₦{c.price.toLocaleString("en-NG")} for {c.days} days. Join to see and write posts.</p><input type="hidden" name="id" value={id} /><Submit>Pay and join</Submit></form>
+      : has(c.banned) ? <p className="card">You were removed from this classroom.</p>
+      : c.price > 0 ? <form action={joinPaid} className="card"><p>Paid classroom: ₦{c.price.toLocaleString("en-NG")} for {c.days} days. Join to see and write posts.</p><input type="hidden" name="id" value={id} /><Submit>Pay and join</Submit></form>
       : <form action={joinCommunity} className="card"><p>Join to post and comment.</p><input type="hidden" name="id" value={id} /><Submit>Join</Submit></form>}
     {member && c.price > 0 && paid && <form action={joinPaid} className="card"><p>Your membership ends {paid.expiresAt.toDateString()}.</p><input type="hidden" name="id" value={id} /><Submit>Renew: ₦{c.price.toLocaleString("en-NG")}</Submit></form>}
     {String(c.ownerId) === me && canCharge(u as never) && <details className="card"><summary>Membership fee</summary><form action={setMembershipFee}><input type="hidden" name="id" value={id} />

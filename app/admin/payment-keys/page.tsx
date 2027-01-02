@@ -1,13 +1,14 @@
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
-import { requireAdmin, mongo } from "@/lib/server";
+import { mongo } from "@/lib/server";
+import { requireSuper } from "@/lib/roles";
 import { allow } from "@/lib/limit";
 import { groups, keyNames, keyStatus, saveKeys } from "@/lib/keys";
 import { Submit } from "@/app/ui";
 
 async function save(f: FormData) {
   "use server";
-  const admin = await requireAdmin(), { db } = await mongo();
+  const admin = await requireSuper(), { db } = await mongo();
   const back = (m: string) => redirect(`/admin/payment-keys?message=${m}`);
   // Ask for the password again, so a borrowed phone cannot change the keys
   const full = await db.collection("users").findOne({ _id: admin._id });
@@ -23,7 +24,7 @@ async function save(f: FormData) {
   back("Saved.");
 }
 export default async function Keys({ searchParams }: { searchParams: Promise<{ message?: string }> }) {
-  await requireAdmin();
+  await requireSuper();
   const { message } = await searchParams, status = await keyStatus();
   return <form action={save}><h1>Service keys</h1>{message && <p className="card" role="status">{message}</p>}
     <p><small>Saved keys are encrypted and never shown again. Leave a box empty to keep the current key.</small></p>

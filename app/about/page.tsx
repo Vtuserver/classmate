@@ -1,1 +1,1 @@
-export default function Page() { return <div className="card"><h1>About Classmate</h1><p>Learn. Connect. Grow. Classmate is an academic community where students ask questions, share resources and support each other.</p></div>; }
+export default function Page() { return <div className="card"><h1>About Classmate</h1><p>Learn. Connect. Grow. Classmate is an academic classroom where students ask questions, share resources and support each other.</p></div>; }

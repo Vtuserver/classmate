@@ -22,7 +22,7 @@ export async function createEvent(f: FormData) {
   if (price > 0 && !u.verified && !canCharge(u as never)) redirect("/events?error=Only verified users can sell tickets. Ask an admin to verify you.");
   const group = text(f, "communityId", 24);
   if (group && (!ObjectId.isValid(group) || !canCharge(u as never) || !(await (await mongo()).db.collection("communities").findOne({ _id: new ObjectId(group), ownerId: u._id }))))
-    redirect("/events?error=Only a Professional or Principal community creator can make members-only events.");
+    redirect("/events?error=Only a Professional or Principal classroom creator can make members-only events.");
   const picture = await savePicture(f.get("picture"), "events", u._id);
   const r = await (await mongo()).db.collection("events").insertOne({ communityId: group ? new ObjectId(group) : null, picture, price, title, description: text(f, "description", 1000), category: text(f, "category", 40),
     venue: text(f, "venue", 150), link, start, end, capacity, organiserId: u._id, organiser: u.name, attendees: [] });

@@ -4,13 +4,13 @@ import { getBuilder } from "@/lib/builder";
 import { BuilderCard } from "./builder-card";
 import { getPlans } from "@/lib/plans";
 
-const features = [[Users, "Communities", "Join groups for your course. Ask questions and get answers.", "#4B19C8"],
-  [MessageCircle, "Messages", "Chat privately, share files and send voice notes.", "#0a7c66"],
+const features = [[Users, "Classrooms", "Join groups for your course. Ask questions and get answers.", "#4B19C8"],
+  [MessageCircle, "Chats", "Chat privately, share files and send voice notes.", "#0a7c66"],
   [Radio, "Live sessions", "Study on video or audio with a shared drawing board.", "#c2255c"],
   [BookOpen, "Library", "Keep notes, documents and recordings in one place.", "#b25e00"],
   [CheckSquare, "Study planner", "Track deadlines, tasks and your study streak.", "#1c64c4"],
   [Calendar, "Events", "Discover and register for academic events.", "#6428E8"]] as const;
-const faqs = [["Is Classmate free?", "Yes. You can post, join communities and chat on the Free plan. Paid plans raise your limits."],
+const faqs = [["Is Classmate free?", "Yes. You can post, join classrooms and chat on the Free plan. Paid plans raise your limits."],
   ["Do paid plans renew automatically?", "No. You pay once for the period and choose whether to renew."],
   ["Can I use it on my phone?", "Yes. It works in your phone’s browser, and you can add it to your Home Screen."]];
 
@@ -29,7 +29,7 @@ export async function Landing() {
     <section id="features"><h2>Everything you need to study together</h2>
       <div className="lp-grid">{features.map(([Icon, title, text, color]) => <article key={title} className="lp-card"><span className="lp-icon" style={{ background: color }}><Icon size={22} /></span><h3>{title}</h3><p>{text}</p></article>)}</div></section>
     <section><h2>Start in three steps</h2>
-      <ol className="lp-grid lp-steps">{[["Sign up", "Pick a username and add your school."], ["Find your people", "Join communities and follow classmates."], ["Study together", "Post, chat and go live."]].map(([t, d], i) => <li key={t} className="lp-card"><em>{i + 1}</em><h3>{t}</h3><p>{d}</p></li>)}</ol></section>
+      <ol className="lp-grid lp-steps">{[["Sign up", "Pick a username and add your school."], ["Find your people", "Join classrooms and follow classmates."], ["Study together", "Post, chat and go live."]].map(([t, d], i) => <li key={t} className="lp-card"><em>{i + 1}</em><h3>{t}</h3><p>{d}</p></li>)}</ol></section>
     {!!plans.length && <section id="plans"><h2>Choose your plan</h2><p className="lp-sub">Start free. Upgrade when you need more.</p>
       <div className="lp-grid lp-plans">{plans.map((p) => <article key={p._id} className={p._id === "silver" ? "lp-card best" : "lp-card"}>
         {p._id === "silver" && <span className="lp-ribbon">Recommended</span>}<h3>{p.name}</h3>
@@ -38,7 +38,7 @@ export async function Landing() {
         <Link className={p._id === "silver" ? "lp-btn gold" : "lp-btn ghost"} href="/register">{p.price ? `Start with ${p.name}` : "Join free"}</Link></article>)}</div>
       <p className="lp-sub"><small>Create a free account first, then upgrade inside the app. *AI is available when switched on.</small></p></section>}
     <section id="earn"><h2>Earn with Classmate</h2><p className="lp-sub">Upgrade to a Professional or Principal account and get paid for what you teach.</p>
-      <div className="lp-grid">{[["Paid communities", "Set your own membership fee and how long it lasts."], ["Event tickets", "Sell seats and host the meeting inside Classmate."], ["Withdraw earnings", "Track sales and request a payout to your bank. A platform commission applies."]].map(([t, d]) => <article key={t} className="lp-card"><h3>{t}</h3><p>{d}</p></article>)}</div>
+      <div className="lp-grid">{[["Paid classrooms", "Set your own membership fee and how long it lasts."], ["Event tickets", "Sell seats and host the meeting inside Classmate."], ["Withdraw earnings", "Track sales and request a payout to your bank. A platform commission applies."]].map(([t, d]) => <article key={t} className="lp-card"><h3>{t}</h3><p>{d}</p></article>)}</div>
       <div className="lp-actions" style={{ justifyContent: "center" }}><Link className="lp-btn gold" href="/register">Start earning</Link></div></section>
     <section id="faq"><h2>Questions</h2>{faqs.map(([q, a]) => <details key={q} className="lp-card"><summary>{q}</summary><p>{a}</p></details>)}</section>
     <section className="lp-final"><h2>Your classmates are waiting</h2><div className="lp-actions"><Link className="lp-btn gold" href="/register">Join Classmate</Link><Link className="lp-btn light" href="/login">Log in</Link></div></section>
