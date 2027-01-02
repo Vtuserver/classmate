@@ -1,4 +1,5 @@
 "use client";
+import { GraduationCap } from "lucide-react";
 import { Attach } from "@/app/attach";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,7 +13,7 @@ export function Nav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
   const link = ([href, label, Icon]: readonly [string, string, React.ElementType], cls?: string) =>
     <Link key={href} href={href} className={cls} aria-current={path === href || (href !== "/" && path.startsWith(href + "/")) ? "page" : undefined}><Icon size={20} />{label}</Link>;
-  return <nav aria-label="Main"><b>Classmate</b>
+  return <nav aria-label="Main"><b><GraduationCap size={28} aria-hidden /> Classmate</b>
     {main.map((x) => link(x))}
     {more.map((x) => link(x, "extra"))}
     {isAdmin && <><small className="extra">Admin</small>{admin.map((x) => link(x, "extra"))}</>}

@@ -1,3 +1,4 @@
+import { GraduationCap, Lightbulb, FlaskConical, Pencil, BookOpenText } from "lucide-react";
 import Link from "next/link";
 import { MessageCircle, Users, Radio, BookOpen, CheckSquare, Calendar, Check, Heart, Mic } from "lucide-react";
 import { getBuilder } from "@/lib/builder";
@@ -19,7 +20,7 @@ export async function Landing() {
   const builder = await getBuilder().catch(() => null);
   return <div className="landing lp">
     <header><b className="brand">Classmate</b><div className="lp-links"><a href="#features">Features</a><a href="#plans">Plans</a><a href="#earn">Earn</a><a href="#faq">FAQ</a>{builder?.name && <a href="#builder">Builder</a>}</div><Link className="lp-btn ghost" href="/login">Log in</Link></header>
-    <section className="lp-hero">
+    <section className="lp-hero"><div className="edu" aria-hidden><GraduationCap /><Lightbulb /><BookOpenText /><FlaskConical /><Pencil /></div>
       <div><span className="lp-pill">For students, lecturers and researchers</span><h1>Learn. Connect. <span>Grow.</span></h1>
         <p>Your academic community, always. Meet classmates, share knowledge and study together in one place.</p>
         <div className="lp-actions"><Link className="lp-btn gold" href="/register">Create your free account</Link><Link className="lp-btn light" href="/login">Log in</Link></div></div>

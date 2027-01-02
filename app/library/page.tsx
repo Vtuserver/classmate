@@ -33,7 +33,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   const list = await (await mongo()).db.collection("library_items").find({ userId: u._id, ...(chosen && { folder: chosen }) }).sort({ createdAt: -1 }).limit(100).toArray();
   return <><h1>My Library</h1>
     <form action={add} className="card"><input name="title" aria-label="Title" placeholder="Title (optional)" maxLength={120} />
-      <Attach userId={String(u._id)} /><Submit>Save to library</Submit></form>
+      <Attach userId={String(u._id)} noStickers /><Submit>Save to library</Submit></form>
     <p>{["All", ...folders].map((x) => <a key={x} className="tag" style={{ marginRight: 8, display: "inline-block" }} aria-current={(chosen ?? "All") === x ? "page" : undefined} href={x === "All" ? "/library" : `/library?folder=${encodeURIComponent(x)}`}>{x}</a>)}</p>
     {!list.length && <p className="card">Nothing saved here yet.</p>}
     {list.map((x) => <div key={String(x._id)} className="card"><b>{x.title}</b><br /><small>{x.folder} · {x.createdAt.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</small>
