@@ -14,7 +14,7 @@ export async function Dashboard({ user }: { user: { _id: ObjectId; name: string;
     db.collection("study_tasks").countDocuments({ userId: user._id, done: false })]);
   const hour = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Lagos" }));
   return <section aria-label="Overview">
-    <div className="card hero dash"><div className="edu" aria-hidden><GraduationCap /><Lightbulb /><BookOpenText /><FlaskConical /><Pencil /></div><p>{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}</p><h1>{user.name}</h1><p>Your academic community, always.</p>
+    <div className="card hero dash"><div className="edu" aria-hidden><GraduationCap /><Lightbulb /><BookOpenText /><FlaskConical /><Pencil /></div><p>{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}</p><h1>{user.name}</h1><p>Your academic classroom, always.</p>
       <Link className="cta" href="/communities">Join a study group</Link>
       <div className="dash-stats">{([["Followers", followers, `/profile/${user._id}/people`], ["Classrooms", communities, "/communities"], ["Posts", posts, "/profile"], ["Open tasks", tasks, "/study-plan"]] as const).map(([label, n, href]) =>
         <Link key={label} href={href}><b>{n.toLocaleString("en-NG")}</b>{label}</Link>)}

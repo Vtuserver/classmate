@@ -31,9 +31,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     {posts.map((p) => <PostCard key={String(p._id)} post={p} userId={String(u._id)} canWrite={!p.communityId} />)}
     <form action={logout}><Submit>Log out</Submit></form>
   </div>
-  <aside className="card"><h2>Quick actions</h2><p><a href="/communities">Create community</a><br /><a href="/resources">Share a resource</a><br /><a href="/events">Create event</a><br /><a href="/study-plan">Plan your study</a></p>
-    {!!soon.length && <><h2>Upcoming events</h2>{soon.map((e) => <p key={String(e._id)}><a href={`/events/${e._id}`}>{e.title}</a><br /><small>{e.start.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</small></p>)}</>}{!!mates.length && <><h2>Suggested classmates</h2>{mates.map((m) => <p key={String(m._id)}><a href={`/profile/${m._id}`}>{m.name}</a></p>)}</>}<h2>Popular communities</h2>
+  <aside className="card"><h2>Quick actions</h2><p><a href="/communities">Create classroom</a><br /><a href="/resources">Share a resource</a><br /><a href="/events">Create event</a><br /><a href="/study-plan">Plan your study</a></p>
+    {!!soon.length && <><h2>Upcoming events</h2>{soon.map((e) => <p key={String(e._id)}><a href={`/events/${e._id}`}>{e.title}</a><br /><small>{e.start.toLocaleDateString("en-NG", { dateStyle: "medium", timeZone: "Africa/Lagos" })}</small></p>)}</>}{!!mates.length && <><h2>Suggested classmates</h2>{mates.map((m) => <p key={String(m._id)}><a href={`/profile/${m._id}`}>{m.name}</a></p>)}</>}<h2>Popular classrooms</h2>
     {top.map((c) => <p key={String(c._id)}><b>{c.name}</b><br /><small>{c.size} members</small></p>)}
-    <a href="/communities">{top.length ? "See all communities" : "Create the first community"}</a></aside>
+    <a href="/communities">{top.length ? "See all classrooms" : "Create the first classroom"}</a></aside>
   </div>;
 }

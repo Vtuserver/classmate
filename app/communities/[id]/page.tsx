@@ -39,9 +39,9 @@ export default async function Classroom({ params }: { params: Promise<{ id: stri
     {!locked && !posts.length && <p className="card">No discussions yet. Ask the first question.</p>}
     {posts.map((p) => <PostCard key={String(p._id)} post={p} userId={me} canWrite={member} moderator={moderator} />)}
     {moderator && <details className="card"><summary>Change picture</summary><form action={setPicture}><input type="hidden" name="id" value={id} /><PictureInput /><Submit>Save picture</Submit></form></details>}
-    {moderator && <details className="card"><summary>Edit community</summary><form action={editCommunity}><input type="hidden" name="id" value={id} />
+    {moderator && <details className="card"><summary>Edit classroom</summary><form action={editCommunity}><input type="hidden" name="id" value={id} />
       <textarea name="description" aria-label="Description" maxLength={300} defaultValue={c.description} /><textarea name="rules" aria-label="Rules" maxLength={500} defaultValue={c.rules} /><Submit>Save</Submit></form></details>}
-    {member && String(c.ownerId) !== me && <form action={leaveCommunity} style={{ marginBottom: 12 }}><input type="hidden" name="id" value={id} /><Submit>Leave community</Submit></form>}
+    {member && String(c.ownerId) !== me && <form action={leaveCommunity} style={{ marginBottom: 12 }}><input type="hidden" name="id" value={id} /><Submit>Leave classroom</Submit></form>}
     <details className="card" hidden={locked}><summary>Members</summary>
       {members.map((m) => <div key={String(m._id)} className="row"><p><a href={`/profile/${m._id}`}>{m.name}</a></p>
         {moderator && String(m._id) !== String(c.ownerId) && <form action={removeMember}><input type="hidden" name="communityId" value={id} /><input type="hidden" name="userId" value={String(m._id)} /><Submit>Remove</Submit></form>}</div>)}
