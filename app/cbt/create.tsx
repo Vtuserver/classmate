@@ -11,6 +11,8 @@ export function CreateCbt({ classrooms }: { classrooms: { id: string; name: stri
     <label>Who can take it<select name="communityId"><option value="">Anyone signed in with the link</option>{classrooms.map((c) => <option key={c.id} value={c.id}>Members of {c.name}</option>)}</select></label>
     <label>Questions<textarea name="questions" rows={14} required placeholder={sample} value={v.questions} onChange={(e) => setV({ ...v, questions: e.target.value })} /></label>
     <p><small>Leave a blank line between questions. Start with [SBA], [MCQ], [SHORT] or [THEORY], add marks if more than 1, put * before correct options and = before accepted short answers.</small></p>
+    <label>Ask participants for an identifier (optional)<input name="idLabel" maxLength={40} placeholder="e.g. Matric number" /></label>
+    <label className="option"><input type="checkbox" name="anonymous" />Hide names when marking; show the identifier only (cannot be changed later)</label>
     <label>Duration in minutes (optional)<input name="duration" type="number" min={0} max={600} /></label>
     <label>Opens (optional, Nigeria time)<input name="opens" type="datetime-local" /></label><label>Closes (optional)<input name="closes" type="datetime-local" /></label>
     <label>Attempts allowed<input name="attempts" type="number" min={1} max={20} defaultValue={1} /></label>

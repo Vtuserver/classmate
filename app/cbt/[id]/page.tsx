@@ -5,7 +5,8 @@ import { canTake, finish, score, type Question } from "@/lib/cbt";
 import { startCbt } from "../actions";
 import { Exam } from "../exam";
 
-export default async function Cbt({ params }: { params: Promise<{ id: string }> }) {
+export default async function Cbt({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
   const u = await requireUser(), { id } = await params;
   if (!/^[a-f0-9]{24}$/.test(id)) notFound();
   const { db } = await mongo(), c = await db.collection("cbts").findOne({ _id: new ObjectId(id) });
@@ -24,7 +25,8 @@ export default async function Cbt({ params }: { params: Promise<{ id: string }> 
     {c.opens && <p>Opens: {show(c.opens)}</p>}{c.closes && <p>Closes: {show(c.closes)}</p>}
     {c.strict && <p className="error">Strict mode: leaving this screen, switching apps or reloading cancels your attempt. Silence calls and notifications first.</p>}
     {c.opens && now < c.opens ? <p>Not open yet.</p> : c.closes && now > c.closes ? <p>Closed.</p> : mine.length >= c.attempts ? <p>No attempts left.</p>
-      : <form action={startCbt}><input type="hidden" name="id" value={id} /><button>Start CBT</button></form>}</div>
+      : <form action={startCbt}><input type="hidden" name="id" value={id} />{c.idLabel && !mine[0]?.identifier && <label>{c.idLabel}<input name="identifier" required maxLength={40} autoComplete="off" /></label>}
+        {error && <p className="error" role="alert">{error}</p>}<button>Start CBT</button></form>}</div>
     {mine.map((a) => <p key={String(a._id)} className="card">Attempt {a.n}: {a.status}
       {a.status === "submitted" && c.showResults && <> · score {score(a.marks)}/{total}{a.marks.includes(null) && " (some answers still to be marked)"}</>}</p>)}</>;
 }

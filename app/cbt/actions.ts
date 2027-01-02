@@ -21,7 +21,7 @@ export async function createCbt(_: string, f: FormData) {
   if (!title || !questions.length || questions.length > 200) return "Add a title and 1 to 200 questions.";
   if (!Number.isInteger(duration) || duration < 0 || duration > 600 || !Number.isInteger(attempts) || attempts < 1 || attempts > 20) return "Check the duration and attempts.";
   if (opens && closes && closes <= opens) return "The closing time must be after the opening time.";
-  const r = await db.collection("cbts").insertOne({ title, questions, duration, attempts, opens, closes, communityId: group ? new ObjectId(group) : null, ownerId: u._id, owner: u.name,
+  const r = await db.collection("cbts").insertOne({ title, questions, duration, attempts, opens, closes, communityId: group ? new ObjectId(group) : null, ownerId: u._id, owner: u.name, idLabel: text(f, "idLabel", 40), anonymous: !!(text(f, "idLabel") && f.get("anonymous")),
     calculator: !!f.get("calculator"), strict: !!f.get("strict"), showResults: !!f.get("showResults"), createdAt: new Date() });
   redirect(`/cbt/${r.insertedId}`);
 }
@@ -35,8 +35,17 @@ export async function startCbt(f: FormData) {
   if (!mine.some((a) => a.status === "open") && mine.length < cbt.attempts) {
     const timed = cbt.duration ? new Date(now.getTime() + cbt.duration * 60000) : null;
     const deadline = timed && cbt.closes ? (timed < cbt.closes ? timed : cbt.closes) : timed ?? cbt.closes;
+    let identifier = mine[0]?.identifier ?? "";
+    if (cbt.idLabel && !identifier) {
+      identifier = text(f, "identifier", 40).toUpperCase().replace(/\s+/g, "");
+      if (!identifier) redirect(`/cbt/${id}?error=Enter your identifier to start.`);
+      // One identifier can belong to only one participant in a CBT
+      const claims = db.collection<{ _id: string; cbtId: ObjectId; userId: ObjectId }>("cbt_ids"), claim = `${id}:${identifier}`;
+      await claims.insertOne({ _id: claim, cbtId: cbt._id, userId: u._id }).catch(() => {});
+      if (String((await claims.findOne({ _id: claim }))?.userId) !== String(u._id)) redirect(`/cbt/${id}?error=That identifier is already used by someone else. Check it or contact the setter.`);
+    }
     // The unique index stops a double tap from using two attempts
-    await col.insertOne({ cbtId: cbt._id, userId: u._id, name: u.name, n: (mine[0]?.n ?? 0) + 1, status: "open", answers: [], startedAt: now, deadline }).catch(() => {});
+    await col.insertOne({ identifier, cbtId: cbt._id, userId: u._id, name: u.name, n: (mine[0]?.n ?? 0) + 1, status: "open", answers: [], startedAt: now, deadline }).catch(() => {});
   }
   revalidatePath(`/cbt/${id}`);
 }
@@ -61,9 +70,13 @@ export async function manage(f: FormData) {
   const u = await requireUser(), id = text(f, "id"), act = text(f, "act"), { db } = await mongo();
   const cbt = await db.collection("cbts").findOne({ _id: oid(id), ownerId: u._id });
   if (!cbt) return;
-  if (act === "delete") { await db.collection("cbts").deleteOne({ _id: cbt._id }); await db.collection("cbt_attempts").deleteMany({ cbtId: cbt._id }); redirect("/cbt"); }
+  if (act === "delete") { await db.collection("cbts").deleteOne({ _id: cbt._id }); await db.collection("cbt_attempts").deleteMany({ cbtId: cbt._id }); await db.collection("cbt_ids").deleteMany({ cbtId: cbt._id }); redirect("/cbt"); }
   const key = { _id: oid(text(f, "attempt")), cbtId: cbt._id };
-  if (act === "reset") await db.collection("cbt_attempts").deleteOne(key);
+  if (act === "reset") {
+    const gone = await db.collection("cbt_attempts").findOneAndDelete(key);
+    // With no attempts left, free the identifier so a typing mistake can be corrected
+    if (gone && !(await db.collection("cbt_attempts").findOne({ cbtId: cbt._id, userId: gone.userId }))) await db.collection("cbt_ids").deleteMany({ cbtId: cbt._id, userId: gone.userId });
+  }
   if (act === "mark") {
     const a = await db.collection("cbt_attempts").findOne(key);
     if (a?.marks) await db.collection("cbt_attempts").updateOne(key, { $set: { marks: a.marks.map((m: number | null, i: number) => {
